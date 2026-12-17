@@ -6,6 +6,7 @@ import { seller } from "./wallets.mjs";
 const facilitatorUrl = process.env.FACILITATOR_URL || "https://channels.openzeppelin.com/x402/testnet";
 const facilitatorClient = new HTTPFacilitatorClient({
   url: facilitatorUrl,
+  timeoutMs: 30000,
   createAuthHeaders: async () => {
     const h = process.env.OZ_API_KEY ? { Authorization: `Bearer ${process.env.OZ_API_KEY}` } : {};
     return { verify: h, settle: h, supported: h };
