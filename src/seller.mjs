@@ -3,6 +3,7 @@ import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { seller } from "./wallets.mjs";
+import { meta, launches, token } from "./signals.mjs";
 const facilitatorUrl = process.env.FACILITATOR_URL || "https://channels.openzeppelin.com/x402/testnet";
 const facilitatorClient = new HTTPFacilitatorClient({
   url: facilitatorUrl,
@@ -20,6 +21,6 @@ app.use(paymentMiddleware({
   "GET /signals/launches": { accepts: [{ scheme: "exact", price: "$0.01", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Token-launch signals list" },
   "GET /signals/token/:id": { accepts: [{ scheme: "exact", price: "$0.05", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Per-token launch detail" },
 }, resourceServer));
-app.get("/signals/launches", (req, res) => res.json({ as_of: new Date().toISOString(), signals: [] }));
-app.get("/signals/token/:id", (req, res) => res.json({ as_of: new Date().toISOString(), id: req.params.id }));
+app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches() }));
+app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });
 app.listen(4021, () => console.log("seller on :4021 payTo", seller.publicKey()));
