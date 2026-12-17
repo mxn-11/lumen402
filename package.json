@@ -1,0 +1,19 @@
+{
+  "name": "lumen402",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Token-launch signals sold per call. Agents pay with x402 on Stellar.",
+  "scripts": {
+    "seller": "node src/seller.mjs",
+    "buyer": "node src/buyer.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "^2.34.0",
+    "@x402/express": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "@x402/stellar": "^2.34.0",
+    "express": "^5.3.0"
+  }
+}

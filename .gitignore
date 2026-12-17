@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.env
+runs/
+*wallet*.json
+*key*.json
+.wallets.json
