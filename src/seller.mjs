@@ -4,7 +4,7 @@ import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { seller } from "./wallets.mjs";
 import { meta, launches, token } from "./signals.mjs";
-const facilitatorUrl = process.env.FACILITATOR_URL || "https://channels.openzeppelin.com/x402/testnet";
+const facilitatorUrl = process.env.FACILITATOR_URL || "http://localhost:4022";
 const facilitatorClient = new HTTPFacilitatorClient({
   url: facilitatorUrl,
   timeoutMs: 30000,

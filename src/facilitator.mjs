@@ -1,0 +1,29 @@
+// Self-hosted x402 facilitator (testnet). OZ Channels rejects smart-account
+// payers (event_not_transfer); our own facilitator sponsors fees and accepts
+// the budget-capped agent wallet. Fee cap raised for smart-account auth.
+import express from "express";
+import { readFileSync } from "node:fs";
+import { x402Facilitator } from "@x402/core/facilitator";
+import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
+import { createEd25519Signer } from "@x402/stellar";
+
+const secret = readFileSync(process.env.HOME + "/.lumen402/feepayer.secret", "utf8").trim();
+const facilitator = new x402Facilitator().register(
+  "stellar:testnet",
+  new ExactStellarScheme([createEd25519Signer(secret, "stellar:testnet")], {
+    maxTransactionFeeStroops: 5_000_000,
+  }),
+);
+
+const app = express();
+app.use(express.json({ limit: "1mb" }));
+app.get("/supported", (req, res) => res.json(facilitator.getSupported()));
+app.post("/verify", async (req, res) => {
+  try { res.json(await facilitator.verify(req.body.paymentPayload, req.body.paymentRequirements)); }
+  catch (e) { res.status(400).json({ isValid: false, invalidReason: e.message }); }
+});
+app.post("/settle", async (req, res) => {
+  try { res.json(await facilitator.settle(req.body.paymentPayload, req.body.paymentRequirements)); }
+  catch (e) { res.status(400).json({ success: false, errorReason: e.message }); }
+});
+app.listen(4022, () => console.log("facilitator on :4022"));
