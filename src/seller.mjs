@@ -47,6 +47,23 @@ app.get("/api/stats", (req, res) => {
     budget: { limit_usdc: 0.10, spent_today_usdc: +spentToday().toFixed(2) },
   });
 });
+// Demo: run the buyer agent from the browser. One run at a time, 60s
+// cooldown. The agent pays from its budget-capped smart account, so abuse
+// is bounded by the on-chain 0.10 USDC/day policy itself.
+let agentRunning = false, lastAgentRun = 0;
+app.post("/api/run-agent", async (req, res) => {
+  if (agentRunning) return res.status(409).json({ error: "agent already running" });
+  if (Date.now() - lastAgentRun < 60000)
+    return res.status(429).json({ error: "cooldown, try again in a minute" });
+  agentRunning = true; lastAgentRun = Date.now();
+  try {
+    const { runAgent } = await import("./agent.mjs");
+    const base = `http://localhost:${process.env.PORT || 4021}`;
+    res.json(await runAgent(base));
+  } catch (e) {
+    res.status(500).json({ error: String(e.message || e).slice(0, 300) });
+  } finally { agentRunning = false; }
+});
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));
 app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches() }));
 app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });

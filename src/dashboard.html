@@ -27,6 +27,9 @@
   .meta { color:var(--muted); font-size:12px; margin-top:6px; word-break:break-all; }
   a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
   .empty { color:var(--muted); padding:20px 0; }
+  button { background:var(--accent); color:#0a0e14; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:700; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  #runmsg { color:var(--muted); font-size:13px; margin-left:12px; }
 </style>
 </head>
 <body>
@@ -34,6 +37,7 @@
   <h1>Lumen402</h1>
   <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
   <div class="grid" id="stats"></div>
+  <p><button id="run">Run buyer agent</button><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
   <h2>Buyer agent decision log</h2>
   <div id="log"><p class="empty">Loading…</p></div>
   <p class="sub" id="foot"></p>
@@ -72,6 +76,18 @@ async function refresh() {
 }
 refresh();
 setInterval(refresh, 3000);
+$("run").onclick = async () => {
+  const btn = $("run"), msg = $("runmsg");
+  btn.disabled = true; msg.textContent = "Agent running: discovering, deciding, paying, settling on-chain…";
+  try {
+    const r = await fetch("/api/run-agent", { method: "POST" });
+    const body = await r.json();
+    msg.textContent = r.ok
+      ? `Done. Spent today ${body.spent_today_usdc.toFixed(2)} / ${body.limit_usdc.toFixed(2)} USDC. See the decision log below.`
+      : body.error;
+  } catch (e) { msg.textContent = "Run failed: " + e.message; }
+  btn.disabled = false; refresh();
+};
 </script>
 </body>
 </html>
