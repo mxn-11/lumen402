@@ -7,7 +7,8 @@ import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import * as StellarSdk from "@stellar/stellar-sdk";
 const { Address, xdr, Keypair, hash, Networks } = StellarSdk;
 
-const agent = Keypair.fromSecret(readFileSync(process.env.HOME + "/.lumen402/agent.secret", "utf8").trim());
+const agent = Keypair.fromSecret(process.env.AGENT_SECRET ||
+  readFileSync(process.env.HOME + "/.lumen402/agent.secret", "utf8").trim());
 const contracts = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8"));
 const WALLET = contracts.agent_wallet.contractId;
 const VERIFIER = contracts.ed25519_verifier.contractId;
