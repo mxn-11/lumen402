@@ -44,7 +44,7 @@ app.get("/api/stats", (req, res) => {
     unique_buyers: new Set(settled.map(d => d.payer).filter(Boolean)).size,
     calls_today: settled.filter(d => d.ts.startsWith(today)).length,
     rejected: all.filter(d => d.outcome === "rejected").length,
-    budget: { limit_usdc: 0.05, spent_today_usdc: +spentToday().toFixed(2) },
+    budget: { limit_usdc: 0.10, spent_today_usdc: +spentToday().toFixed(2) },
   });
 });
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));

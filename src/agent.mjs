@@ -7,7 +7,7 @@ import { payFetch, AGENT_WALLET } from "./smart-buyer.mjs";
 import { logDecision, spentToday } from "./decisions.mjs";
 
 const SELLER = process.env.SELLER_URL || "http://localhost:4021";
-const DAILY_LIMIT = 0.05; // USDC/day, mirrors the on-chain policy (contracts.json)
+const DAILY_LIMIT = 0.10; // USDC/day, mirrors the on-chain policy (contracts.json)
 
 function decide(catalog, spent) {
   const launches = catalog.endpoints.find(e => e.path === "/signals/launches");

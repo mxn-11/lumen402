@@ -1,5 +1,6 @@
 // Deploy agent smart account: owner rule + agent rule capped by spending-limit
-// policy on the testnet USDC contract. Limit 0.05 USDC/day for the demo.
+// policy on the testnet USDC contract. Limit 0.10 USDC/day for the demo:
+// launches 0.01 + detail 0.05 passes, a second detail is rejected on-chain.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import * as StellarSdk from "@stellar/stellar-sdk";
@@ -35,9 +36,9 @@ const args = [
   signer(process.env.AGENT_PUB),
   new Address(USDC).toScVal(),
   new Address(contracts.spending_limit_policy.contractId).toScVal(),
-  nativeToScVal(500000n, { type: "i128" }),        // 0.05 USDC (7 decimals)
+  nativeToScVal(1000000n, { type: "i128" }),       // 0.10 USDC (7 decimals)
   nativeToScVal(17280, { type: "u32" }),           // ~1 day
-  nativeToScVal(120960, { type: "u32" }),          // ~7 days validity
+  nativeToScVal(518400, { type: "u32" }),          // ~30 days validity, covers judging
 ];
 const created = await submit(await build(Operation.createCustomContract({
   address: Address.fromString(fee.publicKey()), wasmHash, salt: randomBytes(32),
@@ -45,5 +46,6 @@ const created = await submit(await build(Operation.createCustomContract({
 })));
 const wallet = Address.fromScVal(created.returnValue).toString();
 console.log("agent_wallet", wallet, created.hash);
-contracts.agent_wallet = { contractId: wallet, deployTx: created.hash, token: USDC, limit: "0.05 USDC/day" };
+if (contracts.agent_wallet) contracts.agent_wallet_v1 = contracts.agent_wallet;
+contracts.agent_wallet = { contractId: wallet, deployTx: created.hash, token: USDC, limit: "0.10 USDC/day" };
 writeFileSync(new URL("../data/contracts.json", import.meta.url), JSON.stringify(contracts, null, 2));
