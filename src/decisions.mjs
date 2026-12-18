@@ -1,9 +1,12 @@
 // Append-only buyer-agent decision log (JSONL). The operator dashboard
 // reads this; every buy/skip/rejection the agent makes lands here with
 // its reasoning and, when settled, the on-chain tx hash.
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
-const LOG = new URL("../data/decisions.jsonl", import.meta.url);
+const DATA_DIR = process.env.DATA_DIR || new URL("../data", import.meta.url).pathname;
+mkdirSync(DATA_DIR, { recursive: true });
+const LOG = join(DATA_DIR, "decisions.jsonl");
 
 export function logDecision(entry) {
   const row = { ts: new Date().toISOString(), ...entry };

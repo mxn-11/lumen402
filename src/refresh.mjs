@@ -1,7 +1,8 @@
 // Daily refresh: pull DefiLlama protocols, score pre-token protocols with the
 // comparables model, write data/signals.json. Run by scheduler once a day;
 // on failure the old file stays and the API labels it stale.
-import { writeFileSync, renameSync } from "node:fs";
+import { mkdirSync, writeFileSync, renameSync } from "node:fs";
+import { join } from "node:path";
 
 const FLOOR_USD = 50_000_000;
 const res = await fetch("https://api.llama.fi/protocols");
@@ -44,7 +45,9 @@ const signals = protocols
   .map((s, i) => ({ rank: i + 1, ...s }));
 
 const snap = { as_of: today.toISOString().slice(0, 10), source: "DefiLlama protocols API + comparables model", count: signals.length, signals };
-const tmp = new URL("../data/signals.json.tmp", import.meta.url);
+const dir = process.env.DATA_DIR || new URL("../data", import.meta.url).pathname;
+mkdirSync(dir, { recursive: true });
+const tmp = join(dir, "signals.json.tmp");
 writeFileSync(tmp, JSON.stringify(snap));
-renameSync(tmp, new URL("../data/signals.json", import.meta.url));
+renameSync(tmp, join(dir, "signals.json"));
 console.log("refreshed", snap.as_of, signals.length, "signals, top:", signals[0].name, signals[0].implied_value_usd);

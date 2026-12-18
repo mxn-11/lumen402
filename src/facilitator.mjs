@@ -7,7 +7,7 @@ import { x402Facilitator } from "@x402/core/facilitator";
 import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
 import { createEd25519Signer } from "@x402/stellar";
 
-const secret = readFileSync(process.env.HOME + "/.lumen402/feepayer.secret", "utf8").trim();
+const secret = process.env.FACILITATOR_SECRET || readFileSync(process.env.HOME + "/.lumen402/feepayer.secret", "utf8").trim();
 const facilitator = new x402Facilitator().register(
   "stellar:testnet",
   new ExactStellarScheme([createEd25519Signer(secret, "stellar:testnet")], {
@@ -26,4 +26,5 @@ app.post("/settle", async (req, res) => {
   try { res.json(await facilitator.settle(req.body.paymentPayload, req.body.paymentRequirements)); }
   catch (e) { res.status(400).json({ success: false, errorReason: e.message }); }
 });
-app.listen(4022, () => console.log("facilitator on :4022"));
+const FPORT = process.env.FACILITATOR_PORT || 4022;
+app.listen(FPORT, () => console.log("facilitator on :" + FPORT));

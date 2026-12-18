@@ -50,4 +50,5 @@ app.get("/api/stats", (req, res) => {
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));
 app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches() }));
 app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });
-app.listen(4021, () => console.log("seller on :4021 payTo", seller.publicKey()));
+const PORT = process.env.PORT || 4021;
+app.listen(PORT, () => console.log("seller on :" + PORT, "payTo", seller.publicKey()));
