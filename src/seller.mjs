@@ -4,6 +4,7 @@ import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { seller } from "./wallets.mjs";
 import { meta, launches, token } from "./signals.mjs";
+import { readDecisions, spentToday } from "./decisions.mjs";
 const facilitatorUrl = process.env.FACILITATOR_URL || "http://localhost:4022";
 const facilitatorClient = new HTTPFacilitatorClient({
   url: facilitatorUrl,
@@ -30,6 +31,23 @@ app.use(paymentMiddleware({
   "GET /signals/launches": { accepts: [{ scheme: "exact", price: "$0.01", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Token-launch signals list" },
   "GET /signals/token/:id": { accepts: [{ scheme: "exact", price: "$0.05", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Per-token launch detail" },
 }, resourceServer));
+// Operator dashboard: public, read-only. Real numbers only, testnet labelled.
+app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
+app.get("/api/stats", (req, res) => {
+  const all = readDecisions(1000);
+  const settled = all.filter(d => d.outcome === "settled");
+  const today = new Date().toISOString().slice(0, 10);
+  res.json({
+    ...meta(), network: "stellar:testnet", payTo: seller.publicKey(),
+    total_paid_calls: settled.length,
+    revenue_usdc: +settled.reduce((s, d) => s + (d.price_usdc || 0), 0).toFixed(2),
+    unique_buyers: new Set(settled.map(d => d.payer).filter(Boolean)).size,
+    calls_today: settled.filter(d => d.ts.startsWith(today)).length,
+    rejected: all.filter(d => d.outcome === "rejected").length,
+    budget: { limit_usdc: 0.05, spent_today_usdc: +spentToday().toFixed(2) },
+  });
+});
+app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));
 app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches() }));
 app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });
 app.listen(4021, () => console.log("seller on :4021 payTo", seller.publicKey()));
