@@ -5,3 +5,4 @@ runs/
 *wallet*.json
 *key*.json
 .wallets.json
+data/decisions.jsonl

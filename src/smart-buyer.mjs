@@ -46,13 +46,28 @@ const signer = {
 };
 const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
 const fetchWithPay = wrapFetchWithPayment(fetch, client);
-const url = process.argv[2] || "http://localhost:4021/signals/launches";
-try {
+
+export const AGENT_WALLET = WALLET;
+
+// Pay for one x402 resource from the budget-capped smart account.
+// Returns { status, tx, payer, body } — tx/payer from the payment-response
+// header when settlement succeeded. Throws on payment rejection (e.g. the
+// on-chain spending-limit policy refusing an over-budget call).
+export async function payFetch(url) {
   const res = await fetchWithPay(url);
-  console.log("status", res.status);
   const pr = res.headers.get("payment-response");
-  if (pr) console.log("payment-response", Buffer.from(pr, "base64").toString());
-  console.log((await res.text()).slice(0, 300));
-} catch (e) {
-  console.log("FAILED:", e.message?.slice(0, 500));
+  const payment = pr ? JSON.parse(Buffer.from(pr, "base64").toString()) : null;
+  const body = await res.json().catch(() => null);
+  return { status: res.status, tx: payment?.transaction || null, payer: payment?.payer || null, body };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const url = process.argv[2] || "http://localhost:4021/signals/launches";
+  try {
+    const r = await payFetch(url);
+    console.log("status", r.status, "tx", r.tx, "payer", r.payer);
+    console.log(JSON.stringify(r.body).slice(0, 300));
+  } catch (e) {
+    console.log("FAILED:", e.message?.slice(0, 500));
+  }
 }

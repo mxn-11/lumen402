@@ -6,7 +6,9 @@
   "description": "Token-launch signals sold per call. Agents pay with x402 on Stellar.",
   "scripts": {
     "seller": "node src/seller.mjs",
-    "buyer": "node src/buyer.mjs"
+    "buyer": "node src/buyer.mjs",
+    "agent": "node src/agent.mjs",
+    "facilitator": "node src/facilitator.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

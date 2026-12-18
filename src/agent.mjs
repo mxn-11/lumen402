@@ -1,0 +1,62 @@
+// Buyer agent: discover -> decide -> pay within on-chain budget -> act.
+// Deterministic decision rules for now (an LLM brain can slot into decide()
+// later; the smart-account spending-limit policy is the hard guardrail
+// either way — the agent never holds keys beyond its capped signer).
+// Every decision is appended to data/decisions.jsonl for the dashboard.
+import { payFetch, AGENT_WALLET } from "./smart-buyer.mjs";
+import { logDecision, spentToday } from "./decisions.mjs";
+
+const SELLER = process.env.SELLER_URL || "http://localhost:4021";
+const DAILY_LIMIT = 0.05; // USDC/day, mirrors the on-chain policy (contracts.json)
+
+function decide(catalog, spent) {
+  const launches = catalog.endpoints.find(e => e.path === "/signals/launches");
+  if (catalog.freshness !== "fresh")
+    return { action: "skip", reason: `data is ${catalog.freshness} (as_of ${catalog.as_of}), not worth ${launches.price_usdc} USDC` };
+  if (spent + launches.price_usdc > DAILY_LIMIT)
+    return { action: "skip", reason: `price ${launches.price_usdc} exceeds remaining budget ${(DAILY_LIMIT - spent).toFixed(2)} USDC` };
+  return { action: "buy", endpoint: launches, reason: `fresh data (as_of ${catalog.as_of}), ${catalog.count} signals, price ${launches.price_usdc} within budget` };
+}
+
+async function buy(endpoint, reason, extra = {}) {
+  try {
+    const r = await payFetch(SELLER + endpoint.path);
+    const row = logDecision({ action: "buy", endpoint: endpoint.path, price_usdc: endpoint.price_usdc,
+      reason, outcome: r.status === 200 ? "settled" : `http_${r.status}`, tx: r.tx, payer: r.payer, ...extra });
+    console.log(`[buy] ${endpoint.path} -> ${row.outcome} tx=${r.tx || "-"}`);
+    return r;
+  } catch (e) {
+    const row = logDecision({ action: "buy", endpoint: endpoint.path, price_usdc: endpoint.price_usdc,
+      reason, outcome: "rejected", error: e.message?.slice(0, 300), ...extra });
+    console.log(`[buy] ${endpoint.path} -> rejected: ${row.error}`);
+    return null;
+  }
+}
+
+const catalog = await (await fetch(SELLER + "/catalog")).json();
+console.log(`catalog: ${catalog.count} signals, ${catalog.freshness} as_of ${catalog.as_of}, wallet ${AGENT_WALLET}`);
+let spent = spentToday();
+console.log(`budget: spent today ${spent.toFixed(2)} / ${DAILY_LIMIT} USDC`);
+
+const d = decide(catalog, spent);
+if (d.action === "skip") {
+  logDecision({ action: "skip", endpoint: "/signals/launches", reason: d.reason, outcome: "skipped" });
+  console.log(`[skip] ${d.reason}`);
+  process.exit(0);
+}
+const list = await buy(d.endpoint, d.reason);
+if (!list?.body?.signals?.length) process.exit(0);
+spent = spentToday();
+
+// Act on the data: take the top signal and decide on the detail call.
+// The detail price may exceed the remaining daily budget — the agent still
+// attempts it when the signal looks strong, and the on-chain policy is
+// what says no. That rejection is logged, not hidden.
+const top = list.body.signals[0];
+const detail = catalog.endpoints.find(e => e.path.startsWith("/signals/token"));
+const detailPath = `/signals/token/${top.slug}`;
+console.log(`top signal: #${top.rank} ${top.name} (${top.category}) implied $${Math.round(top.implied_value_usd / 1e6)}M`);
+await buy({ ...detail, path: detailPath },
+  `top-ranked signal ${top.slug}, detail worth checking; remaining budget ${(DAILY_LIMIT - spent).toFixed(2)} USDC`,
+  { slug: top.slug });
+console.log(`budget after: spent today ${spentToday().toFixed(2)} / ${DAILY_LIMIT} USDC`);
