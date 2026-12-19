@@ -5,7 +5,7 @@ import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { seller } from "./wallets.mjs";
 import { meta, launches, token } from "./signals.mjs";
-import { readDecisions, spentToday } from "./decisions.mjs";
+import { readDecisions, spentToday, spentLast24h } from "./decisions.mjs";
 const facilitatorUrl = process.env.FACILITATOR_URL || "http://localhost:4022";
 const facilitatorClient = new HTTPFacilitatorClient({
   url: facilitatorUrl,
