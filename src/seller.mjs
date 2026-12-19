@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import express from "express";
 import { paymentMiddleware, x402ResourceServer } from "@x402/express";
@@ -40,7 +41,8 @@ app.use(paymentMiddleware({
 // Operator dashboard: public, read-only. Real numbers only, testnet labelled.
 app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
 app.get("/api/stats", (req, res) => {
-  const visitor = /(?:^|; )lumen_visitor=([a-f0-9]{16})/.exec(req.headers.cookie || "")?.[1];
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
+  const visitor = createHash("sha256").update(ip + "|" + (req.headers["user-agent"] || "")).digest("hex").slice(0, 16);
   const all = readDecisions(1000);
   const settled = all.filter(d => d.outcome === "settled");
   const today = new Date().toISOString().slice(0, 10);
@@ -66,13 +68,16 @@ app.get("/api/stats", (req, res) => {
 let agentRunning = false;
 const lastRunByIp = new Map();
 app.post("/api/run-agent", async (req, res) => {
-  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
   // One visitor, one demo budget: a cookie ties this browser to one pool
   // wallet, so its 0.10/day cap is the visitor's cap. Not per IP, so judges
   // sharing Wi-Fi do not block each other.
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
+  // Visitor identity = IP + browser fingerprint hash, so deleting the
+  // cookie does not reset the demo budget. Cookie only carries it.
+  const fp = createHash("sha256").update(ip + "|" + (req.headers["user-agent"] || "")).digest("hex").slice(0, 16);
   let visitor = /(?:^|; )lumen_visitor=([a-f0-9]{16})/.exec(req.headers.cookie || "")?.[1];
-  if (!visitor) {
-    visitor = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (visitor !== fp) {
+    visitor = fp;
     res.setHeader("Set-Cookie", `lumen_visitor=${visitor}; Path=/; Max-Age=86400; SameSite=Lax`);
   }
   if (Date.now() - (lastRunByIp.get(visitor) || 0) < 60000)

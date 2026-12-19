@@ -79,7 +79,7 @@ async function refresh() {
        <div class="value">${stats.budget.your_spent_usdc.toFixed(2)} <small>/ ${stats.budget.limit_usdc.toFixed(2)} USDC</small></div>
        <div class="bar"><div style="width:${Math.min(100, stats.budget.your_spent_usdc / stats.budget.limit_usdc * 100)}%"></div></div>
        <div class="reason">Your visitor wallet cap, enforced on-chain</div></div>`;
-  $("log").innerHTML = log.decisions.length ? log.decisions.map(d => `
+  $("log").innerHTML = log.decisions.length ? log.decisions.slice(0, 10).map(d => `
     <div class="row">
       <div class="top">
         <span class="endpoint">${esc(d.endpoint)}</span>
