@@ -115,7 +115,10 @@ async function runMode(mode) {
     }
   } catch (e) { msg.textContent = "Run failed: " + e.message; }
   btn.disabled = false; refresh();
-};
+}
+$("run").onclick = () => runMode();
+$("run-launches").onclick = () => runMode("launches");
+$("run-detail").onclick = () => runMode("detail");
 </script>
 </body>
 </html>
