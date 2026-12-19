@@ -6,7 +6,21 @@
 // runAgent() is exported so the dashboard demo button can trigger the same
 // agent server-side; running this file directly does the same from CLI.
 import { payFetch, AGENT_WALLET } from "./smart-buyer.mjs";
-import { logDecision, spentToday } from "./decisions.mjs";
+import { logDecision, spentToday, readDecisions } from "./decisions.mjs";
+import { readFileSync } from "node:fs";
+const contracts = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8"));
+const POOL = contracts.demo_pool?.length ? contracts.demo_pool : [AGENT_WALLET];
+// Pick the demo wallet with the least settled spend in the last 24h, so a
+// judge arriving after other visitors still gets a fresh budget and sees
+// the full arc: launches settled, detail settled, overspend rejected.
+function pickWallet() {
+  const since = Date.now() - 24 * 3600 * 1000;
+  const spent = Object.fromEntries(POOL.map(w => [w, 0]));
+  for (const d of readDecisions(1000))
+    if (d.outcome === "settled" && d.payer in spent && Date.parse(d.ts) > since)
+      spent[d.payer] += d.price_usdc || 0;
+  return POOL.reduce((a, b) => spent[a] <= spent[b] ? a : b);
+}
 
 const DAILY_LIMIT = 0.10; // USDC/day, mirrors the on-chain policy (contracts.json)
 
@@ -20,10 +34,11 @@ function decide(catalog, spent) {
 }
 
 export async function runAgent(sellerUrl) {
+  const wallet = pickWallet();
   const steps = [];
   async function buy(endpoint, reason, extra = {}) {
     try {
-      const r = await payFetch(sellerUrl + endpoint.path);
+      const r = await payFetch(sellerUrl + endpoint.path, wallet);
       const row = logDecision({ action: "buy", endpoint: endpoint.path, price_usdc: endpoint.price_usdc,
         reason, outcome: r.status === 200 ? "settled" : `http_${r.status}`, tx: r.tx, payer: r.payer, ...extra });
       steps.push(row);
@@ -39,7 +54,7 @@ export async function runAgent(sellerUrl) {
   }
 
   const catalog = await (await fetch(sellerUrl + "/catalog")).json();
-  console.log(`catalog: ${catalog.count} signals, ${catalog.freshness} as_of ${catalog.as_of}, wallet ${AGENT_WALLET}`);
+  console.log(`catalog: ${catalog.count} signals, ${catalog.freshness} as_of ${catalog.as_of}, wallet ${wallet}`);
   let spent = spentToday();
   console.log(`budget: spent today ${spent.toFixed(2)} / ${DAILY_LIMIT} USDC`);
 
@@ -70,6 +85,14 @@ export async function runAgent(sellerUrl) {
     `top-ranked signal ${top.slug}, detail worth checking; remaining budget ${(DAILY_LIMIT - spent).toFixed(2)} USDC`,
     { slug: top.slug });
   if (detailRes?.body?.signal) purchased.detail = detailRes.body.signal;
+  // Overspend attempt: a second detail would exceed the 0.10/day policy.
+  // The on-chain policy says no; that rejection is part of the demo arc.
+  if (purchased.detail) {
+    spent = spentToday();
+    await buy({ ...detail, path: detailPath },
+      `agent wants a second detail; total would exceed the 0.10 USDC/day on-chain budget`,
+      { slug: top.slug });
+  }
   console.log(`budget after: spent today ${spentToday().toFixed(2)} / ${DAILY_LIMIT} USDC`);
   return { steps, purchased, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
 }

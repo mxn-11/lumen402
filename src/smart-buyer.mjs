@@ -13,7 +13,7 @@ const contracts = JSON.parse(readFileSync(new URL("../data/contracts.json", impo
 const WALLET = contracts.agent_wallet.contractId;
 const VERIFIER = contracts.ed25519_verifier.contractId;
 
-async function authorizeEntry(entry, signer, validUntilLedgerSeq, networkPassphrase) {
+function makeAuthorizeEntry(wallet) { return async function authorizeEntry(entry, signer, validUntilLedgerSeq, networkPassphrase) {
   const creds = entry.credentials.addressV2 ?? entry.credentials.address;
   creds.signatureExpirationLedger = validUntilLedgerSeq;
   const withAddress = entry.credentials.type === "sorobanCredentialsAddressV2";
@@ -27,7 +27,7 @@ async function authorizeEntry(entry, signer, validUntilLedgerSeq, networkPassphr
   const signaturePayload = hash(preimage.toXdr());
   const ruleIds = xdr.ScVal.scvVec([xdr.ScVal.scvU32(1)]);
   const digestPreimage = xdr.ScVal.scvMap([
-    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("account"), val: new Address(WALLET).toScVal() }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("account"), val: new Address(wallet).toScVal() }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("context_rule_ids"), val: ruleIds }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("signature_payload"), val: xdr.ScVal.scvBytes(signaturePayload) }),
   ]);
@@ -38,15 +38,15 @@ async function authorizeEntry(entry, signer, validUntilLedgerSeq, networkPassphr
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("signers"), val: xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: signerVal, val: xdr.ScVal.scvBytes(agent.sign(digest)) })]) }),
   ]);
   return entry;
-}
+}; }
 
-const signer = {
-  address: WALLET,
-  signAuthEntry: async () => { throw new Error("unused: authorizeEntry override"); },
-  authorizeEntry,
-};
-const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
-const fetchWithPay = wrapFetchWithPayment(fetch, client);
+function fetchWithPayFor(wallet) {
+  const signer = { address: wallet,
+    signAuthEntry: async () => { throw new Error("unused: authorizeEntry override"); },
+    authorizeEntry: makeAuthorizeEntry(wallet) };
+  const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
+  return wrapFetchWithPayment(fetch, client);
+}
 
 export const AGENT_WALLET = WALLET;
 
@@ -54,8 +54,8 @@ export const AGENT_WALLET = WALLET;
 // Returns { status, tx, payer, body } — tx/payer from the payment-response
 // header when settlement succeeded. Throws on payment rejection (e.g. the
 // on-chain spending-limit policy refusing an over-budget call).
-export async function payFetch(url) {
-  const res = await fetchWithPay(url);
+export async function payFetch(url, wallet = WALLET) {
+  const res = await fetchWithPayFor(wallet)(url);
   const pr = res.headers.get("payment-response");
   const payment = pr ? JSON.parse(Buffer.from(pr, "base64").toString()) : null;
   const body = await res.json().catch(() => null);
