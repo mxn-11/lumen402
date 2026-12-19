@@ -134,10 +134,12 @@ async function runMode(mode) {
            <div class="reason">Full detail delivered to the paying agent. This demo shows the teaser only.</div></div>`
         : `<h2>Detail call rejected by on-chain budget policy</h2>`;
       $("purchased").innerHTML = `<h2>Purchased signals · 0.01 USDC · top 5 of ${body.purchased.total_signals}</h2>${rows}${det}`;
+      try { localStorage.setItem("lumen_purchased_html", $("purchased").innerHTML); } catch {}
     }
   } catch (e) { msg.textContent = "Run failed: " + e.message; }
   btn.disabled = false; refresh();
 }
+try { const saved = localStorage.getItem("lumen_purchased_html"); if (saved) $("purchased").innerHTML = saved; } catch {}
 $("run").onclick = () => runMode();
 $("run-launches").onclick = () => runMode("launches");
 $("run-detail").onclick = () => runMode("detail");
