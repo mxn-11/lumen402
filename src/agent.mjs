@@ -33,7 +33,7 @@ function decide(catalog, spent) {
   return { action: "buy", endpoint: launches, reason: `fresh data (as_of ${catalog.as_of}), ${catalog.count} signals, price ${launches.price_usdc} within budget` };
 }
 
-export async function runAgent(sellerUrl, visitor = null, mode = "full", walletOverride = null) {
+export async function runAgent(sellerUrl, visitor = null, mode = "full", walletOverride = null, chosenSlug) {
   const wallet = walletOverride || pickWallet();
   const steps = [];
   async function buy(endpoint, reason, extra = {}) {
@@ -66,7 +66,7 @@ export async function runAgent(sellerUrl, visitor = null, mode = "full", walletO
       return { steps, spent_today_usdc: spent, limit_usdc: DAILY_LIMIT };
     }
     const detail = catalog.endpoints.find(e => e.path.startsWith("/signals/token"));
-    const slug = catalog.top?.[0] || "sentora-curator";
+    const slug = catalog.top?.includes(chosenSlug) ? chosenSlug : (catalog.top?.[0] || "sentora-curator");
     const r = await buy({ ...detail, path: `/signals/token/${slug}` }, "detail only, visitor chose", { slug });
     return { steps, purchased: { launches: [], detail: r?.body?.signal ? teaser(r.body.signal) : null, total_signals: catalog.count },
       spent_today_usdc: spentLast24h(wallet), limit_usdc: DAILY_LIMIT };

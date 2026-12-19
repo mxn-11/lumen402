@@ -37,7 +37,7 @@
   <h1>Lumen402</h1>
   <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
   <div class="grid" id="stats"></div>
-  <p><button id="run">Run buyer agent · launches + detail 0.06</button> <button id="run-launches">Buy launches · 0.01</button> <button id="run-detail">Buy token detail · 0.05</button><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
+  <p><button id="run">Run buyer agent · launches + detail 0.06</button> <button id="run-launches">Buy launches · 0.01</button> <button id="run-detail">Buy token detail · 0.05</button> <select id="detail-slug" aria-label="Token for detail"></select><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
   <div id="purchased"></div>
   <h2>Live on Stellar testnet — use it yourself</h2>
   <div class="row">
@@ -120,7 +120,8 @@ async function runMode(mode) {
   const btn = $("run"), msg = $("runmsg");
   btn.disabled = true; msg.textContent = "Agent running: discovering, deciding, paying, settling on-chain…";
   try {
-    const r = await fetch("/api/run-agent" + (mode ? "?mode=" + mode : ""), { method: "POST" });
+    const slugQ = mode === "detail" && $("detail-slug").value ? "&slug=" + encodeURIComponent($("detail-slug").value) : "";
+    const r = await fetch("/api/run-agent" + (mode ? "?mode=" + mode + slugQ : ""), { method: "POST" });
     const body = await r.json();
     msg.textContent = r.ok
       ? `Done. Spent today ${body.spent_today_usdc.toFixed(2)} / ${body.limit_usdc.toFixed(2)} USDC. See the decision log below.`
@@ -133,12 +134,14 @@ async function runMode(mode) {
         ? `<h2>Purchased detail · 0.05 USDC</h2><div class="row"><div class="top"><span>${esc(body.purchased.detail.name)}</span><span>${esc(body.purchased.detail.category)}</span></div>
            <div class="reason">Full detail delivered to the paying agent. This demo shows the teaser only.</div></div>`
         : `<h2>Detail call rejected by on-chain budget policy</h2>`;
-      $("purchased").innerHTML = `<h2>Purchased signals · 0.01 USDC · top 5 of ${body.purchased.total_signals}</h2>${rows}${det}`;
+      const head = body.purchased.launches.length ? `<h2>Purchased signals · 0.01 USDC · top 5 of ${body.purchased.total_signals}</h2>${rows}` : "";
+      $("purchased").innerHTML = head + det;
       try { localStorage.setItem("lumen_purchased_html", $("purchased").innerHTML); } catch {}
     }
   } catch (e) { msg.textContent = "Run failed: " + e.message; }
   btn.disabled = false; refresh();
 }
+fetch("/catalog").then(r => r.json()).then(c => { $("detail-slug").innerHTML = (c.top || []).map(slug => `<option value="${esc(slug)}">${esc(slug)}</option>`).join(""); }).catch(() => {});
 try { const saved = localStorage.getItem("lumen_purchased_html"); if (saved) $("purchased").innerHTML = saved; } catch {}
 $("run").onclick = () => runMode();
 $("run-launches").onclick = () => runMode("launches");

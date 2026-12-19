@@ -128,7 +128,7 @@ app.post("/api/run-agent", async (req, res) => {
     const { runAgent } = await import("./agent.mjs");
     const base = `http://localhost:${process.env.PORT || 4021}`;
     const mode = ["launches", "detail"].includes(req.query.mode) ? req.query.mode : "full";
-    res.json(await runAgent(base, visitor, mode, poolWalletFor(visitor)));
+    res.json(await runAgent(base, visitor, mode, poolWalletFor(visitor), req.query.slug));
   } catch (e) {
     res.status(500).json({ error: String(e.message || e).slice(0, 300) });
   } finally { agentRunning = false; }
