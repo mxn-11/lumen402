@@ -50,6 +50,7 @@
   </div>
   <h2>Buyer agent decision log</h2>
   <div id="log"><p class="empty">Loading…</p></div>
+  <p><button id="log-prev">‹ Prev</button> <span id="log-page" class="sub"></span> <button id="log-next">Next ›</button></p>
   <p class="sub" id="foot"></p>
 </main>
 <script>
@@ -79,7 +80,18 @@ async function refresh() {
        <div class="value">${stats.budget.your_spent_usdc.toFixed(2)} <small>/ ${stats.budget.limit_usdc.toFixed(2)} USDC</small></div>
        <div class="bar"><div style="width:${Math.min(100, stats.budget.your_spent_usdc / stats.budget.limit_usdc * 100)}%"></div></div>
        <div class="reason">Your visitor wallet cap, enforced on-chain</div></div>`;
-  $("log").innerHTML = log.decisions.length ? log.decisions.slice(0, 10).map(d => `
+  window._log = log.decisions.slice(0, 100);
+  renderLog();
+
+  $("payto").textContent = stats.payTo;
+  $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · testnet, real on-chain numbers`;
+}
+let logPage = 0;
+function renderLog() {
+  const all = window._log || [];
+  const pages = Math.max(1, Math.ceil(all.length / 10));
+  logPage = Math.min(logPage, pages - 1);
+  $("log").innerHTML = all.length ? all.slice(logPage * 10, logPage * 10 + 10).map(d => `
     <div class="row">
       <div class="top">
         <span class="endpoint">${esc(d.endpoint)}</span>
@@ -88,10 +100,13 @@ async function refresh() {
       <div class="reason">${esc(d.reason)}</div>
       <div class="meta">${esc(d.ts)}${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 12))}…</a>` : ""}${d.error ? ` · ${esc(d.error)}` : ""}</div>
     </div>`).join("")
-    : `<p class="empty">No decisions yet. Run the buyer agent: <code>npm run agent</code></p>`;
-  $("payto").textContent = stats.payTo;
-  $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · testnet, real on-chain numbers`;
+    : `<p class="empty">No decisions yet.</p>`;
+  $("log-page").textContent = `Page ${logPage + 1} / ${pages}`;
+  $("log-prev").disabled = logPage === 0;
+  $("log-next").disabled = logPage >= pages - 1;
 }
+$("log-prev").onclick = () => { logPage--; renderLog(); };
+$("log-next").onclick = () => { logPage++; renderLog(); };
 refresh();
 setInterval(refresh, 3000);
 async function runMode(mode) {
