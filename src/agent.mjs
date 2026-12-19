@@ -6,7 +6,7 @@
 // runAgent() is exported so the dashboard demo button can trigger the same
 // agent server-side; running this file directly does the same from CLI.
 import { payFetch, AGENT_WALLET } from "./smart-buyer.mjs";
-import { logDecision, spentToday, readDecisions } from "./decisions.mjs";
+import { logDecision, spentToday, spentLast24h, readDecisions } from "./decisions.mjs";
 import { readFileSync } from "node:fs";
 const contracts = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8"));
 const POOL = contracts.demo_pool?.length ? contracts.demo_pool : [AGENT_WALLET];
@@ -55,7 +55,7 @@ export async function runAgent(sellerUrl) {
 
   const catalog = await (await fetch(sellerUrl + "/catalog")).json();
   console.log(`catalog: ${catalog.count} signals, ${catalog.freshness} as_of ${catalog.as_of}, wallet ${wallet}`);
-  let spent = spentToday();
+  let spent = spentLast24h(wallet);
   console.log(`budget: spent today ${spent.toFixed(2)} / ${DAILY_LIMIT} USDC`);
 
   const d = decide(catalog, spent);
@@ -75,7 +75,7 @@ export async function runAgent(sellerUrl) {
   // scrape the product without paying.
   const teaser = (sig) => ({ rank: sig.rank, name: sig.name, category: sig.category, slug: sig.slug });
   const purchased = { launches: list.body.signals.slice(0, 5).map(teaser), detail: null, total_signals: list.body.signals.length };
-  spent = spentToday();
+  spent = spentLast24h(wallet);
 
   // Act on the data: take the top signal and decide on the detail call.
   // The detail price may exceed the remaining daily budget — the agent still
@@ -92,7 +92,7 @@ export async function runAgent(sellerUrl) {
   // Overspend attempt: a second detail would exceed the 0.10/day policy.
   // The on-chain policy says no; that rejection is part of the demo arc.
   if (purchased.detail) {
-    spent = spentToday();
+    spent = spentLast24h(wallet);
     await buy({ ...detail, path: detailPath },
       `agent wants a second detail; total would exceed the 0.10 USDC/day on-chain budget`,
       { slug: top.slug });

@@ -27,6 +27,11 @@ app.get("/catalog", (req, res) => res.json({
     { path: "/signals/token/:slug", price_usdc: 0.05, description: "Per-token launch detail" },
   ],
 }));
+// Unknown slug must 404 before payment: never charge for data we do not have.
+app.get("/signals/token/:id", (req, res, next) => {
+  if (!token(req.params.id)) return res.status(404).json({ error: "unknown slug" });
+  next();
+});
 app.use(paymentMiddleware({
   "GET /signals/launches": { accepts: [{ scheme: "exact", price: "$0.01", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Token-launch signals list" },
   "GET /signals/token/:id": { accepts: [{ scheme: "exact", price: "$0.05", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Per-token launch detail" },
