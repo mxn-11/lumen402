@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import express from "express";
 import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
@@ -49,7 +50,8 @@ app.get("/api/stats", (req, res) => {
     unique_buyers: new Set(settled.map(d => d.payer).filter(Boolean)).size,
     calls_today: settled.filter(d => d.ts.startsWith(today)).length,
     rejected: all.filter(d => d.outcome === "rejected").length,
-    budget: { limit_usdc: 0.10, spent_today_usdc: +spentToday().toFixed(2) },
+    budget: { limit_usdc: 0.10, spent_today_usdc: +spentToday().toFixed(2),
+      pool_wallets: (JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || []).length },
   });
 });
 // Demo: run the buyer agent from the browser. One run at a time, 60s
