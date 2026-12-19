@@ -70,7 +70,11 @@ export async function runAgent(sellerUrl) {
     return { steps, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
   // The purchased data itself, so the dashboard can show judges exactly
   // what the agent received for its money — not just that it settled.
-  const purchased = { launches: list.body.signals.slice(0, 10), detail: null };
+  // Demo teaser only: names and categories, no numbers. The full data is
+  // what paying agents receive; showing it free here would let anyone
+  // scrape the product without paying.
+  const teaser = (sig) => ({ rank: sig.rank, name: sig.name, category: sig.category, slug: sig.slug });
+  const purchased = { launches: list.body.signals.slice(0, 5).map(teaser), detail: null, total_signals: list.body.signals.length };
   spent = spentToday();
 
   // Act on the data: take the top signal and decide on the detail call.
@@ -84,7 +88,7 @@ export async function runAgent(sellerUrl) {
   const detailRes = await buy({ ...detail, path: detailPath },
     `top-ranked signal ${top.slug}, detail worth checking; remaining budget ${(DAILY_LIMIT - spent).toFixed(2)} USDC`,
     { slug: top.slug });
-  if (detailRes?.body?.signal) purchased.detail = detailRes.body.signal;
+  if (detailRes?.body?.signal) purchased.detail = teaser(detailRes.body.signal);
   // Overspend attempt: a second detail would exceed the 0.10/day policy.
   // The on-chain policy says no; that rejection is part of the demo arc.
   if (purchased.detail) {

@@ -89,12 +89,12 @@ $("run").onclick = async () => {
     if (r.ok && body.purchased) {
       const rows = body.purchased.launches.map(s =>
         `<div class="row"><div class="top"><span>#${s.rank} ${esc(s.name)}</span><span>${esc(s.category)}</span></div>
-         <div class="reason">TVL $${Math.round(s.tvl_usd / 1e6)}M · implied $${Math.round(s.implied_value_usd / 1e6)}M · chains ${esc((s.chains || []).join(", "))}</div></div>`).join("");
+         <div class="reason">TVL, implied value, chains and model: delivered to the paying agent</div></div>`).join("");
       const det = body.purchased.detail
         ? `<h2>Purchased detail · 0.05 USDC</h2><div class="row"><div class="top"><span>${esc(body.purchased.detail.name)}</span><span>${esc(body.purchased.detail.category)}</span></div>
-           <div class="reason">TVL $${Math.round(body.purchased.detail.tvl_usd / 1e6)}M · implied $${Math.round(body.purchased.detail.implied_value_usd / 1e6)}M · 7d ${esc(body.purchased.detail.change_7d?.toFixed?.(1) ?? "n/a")}% · age ${esc(body.purchased.detail.age_days ?? "n/a")}d</div></div>`
+           <div class="reason">Full detail delivered to the paying agent. This demo shows the teaser only.</div></div>`
         : `<h2>Detail call rejected by on-chain budget policy</h2>`;
-      $("purchased").innerHTML = `<h2>Purchased signals · 0.01 USDC</h2>${rows}${det}`;
+      $("purchased").innerHTML = `<h2>Purchased signals · 0.01 USDC · top 5 of ${body.purchased.total_signals}</h2>${rows}${det}`;
     }
   } catch (e) { msg.textContent = "Run failed: " + e.message; }
   btn.disabled = false; refresh();
