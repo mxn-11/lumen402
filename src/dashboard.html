@@ -39,6 +39,15 @@
   <div class="grid" id="stats"></div>
   <p><button id="run">Run buyer agent</button><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
   <div id="purchased"></div>
+  <h2>Live on Stellar testnet — use it yourself</h2>
+  <div class="row">
+    <div class="reason">This is a live product, not only a demo. Any x402 buyer agent can pay per call from its own wallet, no account or API key:</div>
+    <div class="meta">GET /catalog — free discovery, prices and freshness<br>
+    GET /signals/launches — 0.01 USDC via x402<br>
+    GET /signals/token/:slug — 0.05 USDC via x402<br>
+    Network stellar:testnet · payTo <span id="payto"></span></div>
+    <div class="reason">The button above runs our demo agent from a shared, budget-capped demo wallet so you can watch the full flow without setup. It shows a teaser only; paying agents receive the full data.</div>
+  </div>
   <h2>Buyer agent decision log</h2>
   <div id="log"><p class="empty">Loading…</p></div>
   <p class="sub" id="foot"></p>
@@ -73,6 +82,7 @@ async function refresh() {
       <div class="meta">${esc(d.ts)}${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 12))}…</a>` : ""}${d.error ? ` · ${esc(d.error)}` : ""}</div>
     </div>`).join("")
     : `<p class="empty">No decisions yet. Run the buyer agent: <code>npm run agent</code></p>`;
+  $("payto").textContent = stats.payTo;
   $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · testnet, real on-chain numbers`;
 }
 refresh();
