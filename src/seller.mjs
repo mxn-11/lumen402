@@ -40,6 +40,7 @@ app.use(paymentMiddleware({
 // Operator dashboard: public, read-only. Real numbers only, testnet labelled.
 app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
 app.get("/api/stats", (req, res) => {
+  const visitor = /(?:^|; )lumen_visitor=([a-f0-9]{16})/.exec(req.headers.cookie || "")?.[1];
   const all = readDecisions(1000);
   const settled = all.filter(d => d.outcome === "settled");
   const today = new Date().toISOString().slice(0, 10);
@@ -51,6 +52,7 @@ app.get("/api/stats", (req, res) => {
     calls_today: settled.filter(d => d.ts.startsWith(today)).length,
     rejected: all.filter(d => d.outcome === "rejected").length,
     budget: { limit_usdc: 0.10, spent_today_usdc: +spentToday().toFixed(2),
+      your_spent_usdc: visitor ? +spentLast24h(poolWalletFor(visitor)).toFixed(2) : 0,
       pool_wallets: (JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || []).length },
   });
 });
@@ -90,3 +92,8 @@ app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launch
 app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });
 const PORT = process.env.PORT || 4021;
 app.listen(PORT, () => console.log("seller on :" + PORT, "payTo", seller.publicKey()));
+
+function poolWalletFor(visitor) {
+  const pool = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || [];
+  return pool[[...visitor].reduce((a, c) => a + c.charCodeAt(0), 0) % pool.length];
+}

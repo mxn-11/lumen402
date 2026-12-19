@@ -73,6 +73,7 @@ async function refresh() {
   + `<div class="card"><div class="label">Demo pool budget today</div>
        <div class="value">${stats.budget.spent_today_usdc.toFixed(2)} <small>/ ${poolCap.toFixed(2)} USDC</small></div>
        <div class="reason">${stats.budget.pool_wallets || 1} demo wallets × ${stats.budget.limit_usdc.toFixed(2)}/day on-chain cap each</div>
+       <div class="reason">Your demo budget: ${stats.budget.your_spent_usdc.toFixed(2)} / ${stats.budget.limit_usdc.toFixed(2)} USDC used</div>
        <div class="bar"><div style="width:${pct}%"></div></div></div>`;
   $("log").innerHTML = log.decisions.length ? log.decisions.map(d => `
     <div class="row">
