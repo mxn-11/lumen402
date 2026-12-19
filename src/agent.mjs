@@ -61,6 +61,14 @@ export async function runAgent(sellerUrl, visitor = null, mode = "full") {
   let spent = spentLast24h(wallet);
   console.log(`budget: spent today ${spent.toFixed(2)} / ${DAILY_LIMIT} USDC`);
 
+  const teaser = (sig) => ({ rank: sig.rank, name: sig.name, category: sig.category, slug: sig.slug });
+  if (mode === "detail") {
+    const detail = catalog.endpoints.find(e => e.path.startsWith("/signals/token"));
+    const slug = catalog.top?.[0] || "sentora-curator";
+    const r = await buy({ ...detail, path: `/signals/token/${slug}` }, "detail only, visitor chose", { slug });
+    return { steps, purchased: { launches: [], detail: r?.body?.signal ? teaser(r.body.signal) : null, total_signals: catalog.count },
+      spent_today_usdc: spentLast24h(wallet), limit_usdc: DAILY_LIMIT };
+  }
   const d = decide(catalog, spent);
   if (d.action === "skip") {
     const row = logDecision({ action: "skip", endpoint: "/signals/launches", reason: d.reason, outcome: "skipped" });
@@ -76,9 +84,10 @@ export async function runAgent(sellerUrl, visitor = null, mode = "full") {
   // Demo teaser only: names and categories, no numbers. The full data is
   // what paying agents receive; showing it free here would let anyone
   // scrape the product without paying.
-  const teaser = (sig) => ({ rank: sig.rank, name: sig.name, category: sig.category, slug: sig.slug });
   const purchased = { launches: list.body.signals.slice(0, 5).map(teaser), detail: null, total_signals: list.body.signals.length };
   spent = spentLast24h(wallet);
+  if (mode === "launches")
+    return { steps, purchased, spent_today_usdc: spent, limit_usdc: DAILY_LIMIT };
 
   // Act on the data: take the top signal and decide on the detail call.
   // The detail price may exceed the remaining daily budget — the agent still
