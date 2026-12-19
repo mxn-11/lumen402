@@ -66,11 +66,11 @@ export async function runAgent(sellerUrl, visitor = null) {
     const row = logDecision({ action: "skip", endpoint: "/signals/launches", reason: d.reason, outcome: "skipped" });
     steps.push(row);
     console.log(`[skip] ${d.reason}`);
-    return { steps, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
+    return { steps, spent_today_usdc: spentLast24h(wallet), limit_usdc: DAILY_LIMIT };
   }
   const list = await buy(d.endpoint, d.reason);
   if (!list?.body?.signals?.length)
-    return { steps, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
+    return { steps, spent_today_usdc: spentLast24h(wallet), limit_usdc: DAILY_LIMIT };
   // The purchased data itself, so the dashboard can show judges exactly
   // what the agent received for its money — not just that it settled.
   // Demo teaser only: names and categories, no numbers. The full data is
@@ -101,7 +101,7 @@ export async function runAgent(sellerUrl, visitor = null) {
       { slug: top.slug });
   }
   console.log(`budget after: spent today ${spentToday().toFixed(2)} / ${DAILY_LIMIT} USDC`);
-  return { steps, purchased, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
+  return { steps, purchased, spent_today_usdc: spentLast24h(wallet), limit_usdc: DAILY_LIMIT };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
