@@ -65,9 +65,9 @@ async function refresh() {
   const poolCap = stats.budget.limit_usdc * (stats.budget.pool_wallets || 1);
   const pct = Math.min(100, stats.budget.spent_today_usdc / poolCap * 100);
   $("stats").innerHTML = [
-    ["Paid calls", stats.total_paid_calls, ""],
-    ["Revenue", stats.revenue_usdc.toFixed(2), "USDC"],
-    ["Unique buyers", stats.unique_buyers, ""],
+    ["Demo paid calls", stats.total_paid_calls, "demo"],
+    ["Demo revenue", stats.revenue_usdc.toFixed(2), "USDC demo"],
+    ["Demo wallets used", stats.unique_buyers, "demo"],
     ["Calls today", stats.calls_today, ""],
     ["Overspend rejected", stats.rejected, "on-chain"],
   ].map(([l, v, u]) => `<div class="card"><div class="label">${l}</div><div class="value">${v} <small>${u}</small></div></div>`).join("")

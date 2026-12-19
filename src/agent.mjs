@@ -49,7 +49,7 @@ export async function runAgent(sellerUrl, visitor = null, mode = "full") {
       return r;
     } catch (e) {
       const row = logDecision({ action: "buy", endpoint: endpoint.path, price_usdc: endpoint.price_usdc,
-        reason, outcome: "rejected", error: e.message?.slice(0, 300), ...extra });
+        reason, outcome: /SpendingLimit|InvalidAction|policy/i.test(e.message||"") ? "rejected" : "error", error: e.message?.slice(0, 300), ...extra });
       steps.push(row);
       console.log(`[buy] ${endpoint.path} -> rejected: ${row.error}`);
       return null;
@@ -63,6 +63,11 @@ export async function runAgent(sellerUrl, visitor = null, mode = "full") {
 
   const teaser = (sig) => ({ rank: sig.rank, name: sig.name, category: sig.category, slug: sig.slug });
   if (mode === "detail") {
+    if (spent + 0.05 > DAILY_LIMIT) {
+      const row = logDecision({ action: "skip", endpoint: "/signals/token", reason: `detail price 0.05 exceeds remaining budget ${(DAILY_LIMIT - spent).toFixed(2)} USDC`, outcome: "skipped" });
+      steps.push(row);
+      return { steps, spent_today_usdc: spent, limit_usdc: DAILY_LIMIT };
+    }
     const detail = catalog.endpoints.find(e => e.path.startsWith("/signals/token"));
     const slug = catalog.top?.[0] || "sentora-curator";
     const r = await buy({ ...detail, path: `/signals/token/${slug}` }, "detail only, visitor chose", { slug });
