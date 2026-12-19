@@ -61,6 +61,18 @@ app.use((req, res, next) => {
   });
   next();
 });
+// Seed: two verified external payments from 2026-12-19 before the logger
+// existed (tx hashes checked on-chain). Idempotent per tx.
+try {
+  const dir = process.env.DATA_DIR || new URL("../data", import.meta.url).pathname;
+  const file = join(dir, "external.jsonl");
+  const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
+  const rows = [
+    { ts: "2026-12-19T03:33:15Z", endpoint: "/signals/launches", payer: "GAR5IGWGEJ5URMEOSGYZQQJLUOVGIOCE6WAWEPJP6745UZNGXD3QFCYJ", tx: "d2f612f40e9a7d28bfaac8e00dd49961cc071cf6500b74edfe364670723ad6d3", price_usdc: 0.01 },
+    { ts: "2026-12-19T03:35:35Z", endpoint: "/signals/token/sentora-curator", payer: "GAR5IGWGEJ5URMEOSGYZQQJLUOVGIOCE6WAWEPJP6745UZNGXD3QFCYJ", tx: "80e8ff566e2c4b59deeeb1d2dcbb4dd653ea2530ce74e8d792fa6c2ab234aeba", price_usdc: 0.05 },
+  ];
+  for (const r of rows) if (!existing.includes(r.tx)) _append(file, JSON.stringify(r) + "\n");
+} catch {}
 app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
 app.get("/api/stats", (req, res) => {
   const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
