@@ -74,6 +74,13 @@ export async function runAgent(sellerUrl, visitor = null, mode = "full") {
     return { steps, purchased: { launches: [], detail: r?.body?.signal ? teaser(r.body.signal) : null, total_signals: catalog.count },
       spent_today_usdc: spentLast24h(wallet), limit_usdc: DAILY_LIMIT };
   }
+  if (mode === "full" && spent > 0 && DAILY_LIMIT - spent < 0.06) {
+    const row = logDecision({ action: "skip", endpoint: "/signals/launches",
+      reason: `remaining budget ${(DAILY_LIMIT - spent).toFixed(2)} USDC cannot cover launches + detail (0.06); use Buy token detail instead`,
+      outcome: "skipped" });
+    steps.push(row);
+    return { steps, spent_today_usdc: spent, limit_usdc: DAILY_LIMIT };
+  }
   const d = decide(catalog, spent);
   if (d.action === "skip") {
     const row = logDecision({ action: "skip", endpoint: "/signals/launches", reason: d.reason, outcome: "skipped" });
