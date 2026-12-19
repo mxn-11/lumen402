@@ -65,6 +65,14 @@ let agentRunning = false;
 const lastRunByIp = new Map();
 app.post("/api/run-agent", async (req, res) => {
   const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
+  // One visitor, one demo budget: a cookie ties this browser to one pool
+  // wallet, so its 0.10/day cap is the visitor's cap. Not per IP, so judges
+  // sharing Wi-Fi do not block each other.
+  let visitor = /(?:^|; )lumen_visitor=([a-f0-9]{16})/.exec(req.headers.cookie || "")?.[1];
+  if (!visitor) {
+    visitor = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("");
+    res.setHeader("Set-Cookie", `lumen_visitor=${visitor}; Path=/; Max-Age=86400; SameSite=Lax`);
+  }
   if (Date.now() - (lastRunByIp.get(ip) || 0) < 60000)
     return res.status(429).json({ error: "cooldown, try again in a minute" });
   if (agentRunning) return res.status(409).json({ error: "another demo run is in progress, retry in a few seconds" });
@@ -72,7 +80,7 @@ app.post("/api/run-agent", async (req, res) => {
   try {
     const { runAgent } = await import("./agent.mjs");
     const base = `http://localhost:${process.env.PORT || 4021}`;
-    res.json(await runAgent(base));
+    res.json(await runAgent(base, visitor));
   } catch (e) {
     res.status(500).json({ error: String(e.message || e).slice(0, 300) });
   } finally { agentRunning = false; }
