@@ -47,14 +47,16 @@
     GET /signals/token/:slug — 0.05 USDC via x402<br>
     Network stellar:testnet · payTo <span id="payto"></span></div>
     <div class="reason">Buyer example (Node, copy-paste):</div>
-    <pre class="meta" style="white-space:pre-wrap">npm i @x402/fetch @x402/stellar
-import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+    <pre class="meta" style="white-space:pre-wrap">npm i @x402/fetch @x402/stellar</pre>
+    <div class="reason">Save as buyer.mjs:</div>
+    <pre class="meta" style="white-space:pre-wrap">import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { createEd25519Signer } from "@x402/stellar";
 const signer = createEd25519Signer(process.env.BUYER_SECRET, "stellar:testnet");
 const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
 const res = await wrapFetchWithPayment(fetch, client)("https://www.lumen402.xyz/signals/launches");
 console.log(res.status, await res.text());</pre>
+    <pre class="meta" style="white-space:pre-wrap">BUYER_SECRET=S... node buyer.mjs</pre>
     <div class="reason">Fund the buyer with testnet XLM (Friendbot) and testnet USDC (Circle faucet); create the USDC trustline first.</div>
     <div class="reason">The button above runs our demo agent from a shared, budget-capped demo wallet so you can watch the full flow without setup. It shows a teaser only; paying agents receive the full data.</div>
   </div>
