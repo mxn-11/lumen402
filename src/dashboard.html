@@ -70,6 +70,8 @@ async function refresh() {
     ["Demo wallets used", stats.unique_buyers, "demo"],
     ["Calls today", stats.calls_today, ""],
     ["Overspend rejected", stats.rejected, "on-chain"],
+    ["Testnet paid calls", stats.testnet?.paid_calls ?? 0, "external"],
+    ["Testnet revenue", (stats.testnet?.revenue_usdc ?? 0).toFixed(2), "USDC external"],
   ].map(([l, v, u]) => `<div class="card"><div class="label">${l}</div><div class="value">${v} <small>${u}</small></div></div>`).join("")
   + `<div class="card"><div class="label">Demo pool budget today</div>
        <div class="value">${stats.budget.spent_today_usdc.toFixed(2)} <small>/ ${poolCap.toFixed(2)} USDC</small></div>

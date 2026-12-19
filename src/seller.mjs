@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import express from "express";
@@ -39,6 +40,27 @@ app.use(paymentMiddleware({
   "GET /signals/token/:id": { accepts: [{ scheme: "exact", price: "$0.05", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Per-token launch detail" },
 }, resourceServer));
 // Operator dashboard: public, read-only. Real numbers only, testnet labelled.
+// External testnet payments: logged separately from demo decisions so
+// dashboard stats never mix demo and real buyer numbers.
+import { appendFileSync as _append } from "node:fs";
+app.use((req, res, next) => {
+  if (!req.path.startsWith("/signals/")) return next();
+  res.on("finish", () => {
+    if (res.statusCode !== 200) return;
+    const pr = res.getHeader("payment-response");
+    if (!pr) return;
+    try {
+      const d = JSON.parse(Buffer.from(String(pr), "base64").toString());
+      const pool = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || [];
+      if (pool.includes(d.payer)) return; // demo, already in decision log
+      const dir = process.env.DATA_DIR || new URL("../data", import.meta.url).pathname;
+      _append(join(dir, "external.jsonl"), JSON.stringify({ ts: new Date().toISOString(),
+        endpoint: req.path, payer: d.payer, tx: d.transaction,
+        price_usdc: req.path.startsWith("/signals/token") ? 0.05 : 0.01 }) + "\n");
+    } catch {}
+  });
+  next();
+});
 app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
 app.get("/api/stats", (req, res) => {
   const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
@@ -53,6 +75,12 @@ app.get("/api/stats", (req, res) => {
     unique_buyers: new Set(settled.map(d => d.payer).filter(Boolean)).size,
     calls_today: settled.filter(d => d.ts.startsWith(today)).length,
     rejected: all.filter(d => d.outcome === "rejected").length,
+    testnet: (() => { try {
+      const dir = process.env.DATA_DIR || new URL("../data", import.meta.url).pathname;
+      const rows = readFileSync(join(dir, "external.jsonl"), "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l));
+      return { paid_calls: rows.length, revenue_usdc: +rows.reduce((a, r) => a + r.price_usdc, 0).toFixed(2),
+        unique_buyers: new Set(rows.map(r => r.payer)).size };
+    } catch { return { paid_calls: 0, revenue_usdc: 0, unique_buyers: 0 }; } })(),
     budget: { limit_usdc: 0.10, spent_today_usdc: +spentToday().toFixed(2),
       your_spent_usdc: visitor ? +spentLast24h(poolWalletFor(visitor)).toFixed(2) : 0,
       pool_wallets: (JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || []).length },
@@ -100,7 +128,6 @@ const PORT = process.env.PORT || 4021;
 app.listen(PORT, () => console.log("seller on :" + PORT, "payTo", seller.publicKey()));
 
 import { writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
 const BIND_FILE = join(process.env.DATA_DIR || new URL("../data", import.meta.url).pathname, "visitor-wallets.json");
 function poolWalletFor(visitor) {
   const pool = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || [];
