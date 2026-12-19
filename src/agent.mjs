@@ -33,7 +33,7 @@ function decide(catalog, spent) {
   return { action: "buy", endpoint: launches, reason: `fresh data (as_of ${catalog.as_of}), ${catalog.count} signals, price ${launches.price_usdc} within budget` };
 }
 
-export async function runAgent(sellerUrl, visitor = null) {
+export async function runAgent(sellerUrl, visitor = null, mode = "full") {
   const pool = POOL;
   const wallet = visitor
     ? pool[[...visitor].reduce((a, c) => a + c.charCodeAt(0), 0) % pool.length]
