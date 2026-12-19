@@ -50,12 +50,18 @@ app.get("/api/stats", (req, res) => {
 // Demo: run the buyer agent from the browser. One run at a time, 60s
 // cooldown. The agent pays from its budget-capped smart account, so abuse
 // is bounded by the on-chain 0.10 USDC/day policy itself.
-let agentRunning = false, lastAgentRun = 0;
+// Per-IP cooldown: judges on different devices must not block each other.
+// A global lock still serializes runs (one agent pool, shared decision log),
+// but a second judge gets a clear "running, retry" instead of a cooldown
+// they did not cause.
+let agentRunning = false;
+const lastRunByIp = new Map();
 app.post("/api/run-agent", async (req, res) => {
-  if (agentRunning) return res.status(409).json({ error: "agent already running" });
-  if (Date.now() - lastAgentRun < 60000)
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
+  if (Date.now() - (lastRunByIp.get(ip) || 0) < 60000)
     return res.status(429).json({ error: "cooldown, try again in a minute" });
-  agentRunning = true; lastAgentRun = Date.now();
+  if (agentRunning) return res.status(409).json({ error: "another demo run is in progress, retry in a few seconds" });
+  agentRunning = true; lastRunByIp.set(ip, Date.now());
   try {
     const { runAgent } = await import("./agent.mjs");
     const base = `http://localhost:${process.env.PORT || 4021}`;
