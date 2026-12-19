@@ -23,7 +23,7 @@ app.get("/health", (req, res) => res.json({ ok: true, payTo: seller.publicKey() 
 // Free discovery: buyer agents read the catalog, prices and data freshness
 // before deciding whether a paid call is worth it.
 app.get("/catalog", (req, res) => res.json({
-  ...meta(), payTo: seller.publicKey(), network: "stellar:testnet",
+  ...meta(), payTo: seller.publicKey(), network: "stellar:testnet", top: launches(5).map(x => x.slug),
   endpoints: [
     { path: "/signals/launches", price_usdc: 0.01, description: "Token-launch signals list" },
     { path: "/signals/token/:slug", price_usdc: 0.05, description: "Per-token launch detail" },
