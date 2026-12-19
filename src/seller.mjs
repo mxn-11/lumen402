@@ -88,7 +88,7 @@ app.post("/api/run-agent", async (req, res) => {
     const { runAgent } = await import("./agent.mjs");
     const base = `http://localhost:${process.env.PORT || 4021}`;
     const mode = ["launches", "detail"].includes(req.query.mode) ? req.query.mode : "full";
-    res.json(await runAgent(base, visitor, mode));
+    res.json(await runAgent(base, visitor, mode, poolWalletFor(visitor)));
   } catch (e) {
     res.status(500).json({ error: String(e.message || e).slice(0, 300) });
   } finally { agentRunning = false; }
@@ -99,7 +99,20 @@ app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if
 const PORT = process.env.PORT || 4021;
 app.listen(PORT, () => console.log("seller on :" + PORT, "payTo", seller.publicKey()));
 
+import { writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+const BIND_FILE = join(process.env.DATA_DIR || new URL("../data", import.meta.url).pathname, "visitor-wallets.json");
 function poolWalletFor(visitor) {
   const pool = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || [];
-  return pool[[...visitor].reduce((a, c) => a + c.charCodeAt(0), 0) % pool.length];
+  let binds = {};
+  try { if (existsSync(BIND_FILE)) binds = JSON.parse(readFileSync(BIND_FILE, "utf8")); } catch {}
+  if (binds[visitor] && pool.includes(binds[visitor])) return binds[visitor];
+  // New visitor: bind to the pool wallet with the most budget left
+  // (untouched if one exists), so a fresh browser never inherits a
+  // half-spent wallet. If all are spent, the fullest remaining is used
+  // and its real remaining budget is what the dashboard shows.
+  const wallet = pool.reduce((a, b) => spentLast24h(a) <= spentLast24h(b) ? a : b);
+  binds[visitor] = wallet;
+  try { writeFileSync(BIND_FILE, JSON.stringify(binds)); } catch {}
+  return wallet;
 }
