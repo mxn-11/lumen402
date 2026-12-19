@@ -17,5 +17,6 @@ function refresh() {
   const k = spawn(process.execPath, [new URL("./refresh.mjs", import.meta.url).pathname], { stdio: "inherit", env: process.env });
   k.on("exit", (code) => console.log("refresh exited", code));
 }
+refresh(); // once at boot: deploys must not serve a stale snapshot
 setInterval(refresh, 24 * 3600 * 1000);
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { kids.forEach(k => k.kill(sig)); process.exit(0); });
