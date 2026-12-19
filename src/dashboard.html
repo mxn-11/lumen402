@@ -124,7 +124,7 @@ async function runMode(mode) {
     const body = await r.json();
     msg.textContent = r.ok
       ? `Done. Spent today ${body.spent_today_usdc.toFixed(2)} / ${body.limit_usdc.toFixed(2)} USDC. See the decision log below.`
-      : body.error;
+      : (body.error || `Request failed (${r.status}), try again.`);
     if (r.ok && body.purchased) {
       const rows = body.purchased.launches.map(s =>
         `<div class="row"><div class="top"><span>#${s.rank} ${esc(s.name)}</span><span>${esc(s.category)}</span></div>
