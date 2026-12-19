@@ -73,10 +73,10 @@ app.post("/api/run-agent", async (req, res) => {
     visitor = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("");
     res.setHeader("Set-Cookie", `lumen_visitor=${visitor}; Path=/; Max-Age=86400; SameSite=Lax`);
   }
-  if (Date.now() - (lastRunByIp.get(ip) || 0) < 60000)
+  if (Date.now() - (lastRunByIp.get(visitor) || 0) < 60000)
     return res.status(429).json({ error: "cooldown, try again in a minute" });
   if (agentRunning) return res.status(409).json({ error: "another demo run is in progress, retry in a few seconds" });
-  agentRunning = true; lastRunByIp.set(ip, Date.now());
+  agentRunning = true; lastRunByIp.set(visitor, Date.now());
   try {
     const { runAgent } = await import("./agent.mjs");
     const base = `http://localhost:${process.env.PORT || 4021}`;
