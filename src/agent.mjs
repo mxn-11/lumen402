@@ -34,7 +34,7 @@ function decide(catalog, spent) {
 }
 
 export async function runAgent(sellerUrl, visitor = null) {
-  const pool = contracts().demo_pool || [AGENT_WALLET];
+  const pool = POOL;
   const wallet = visitor
     ? pool[[...visitor].reduce((a, c) => a + c.charCodeAt(0), 0) % pool.length]
     : pickWallet();
