@@ -38,6 +38,7 @@
   <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
   <div class="grid" id="stats"></div>
   <p><button id="run">Run buyer agent</button><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
+  <div id="purchased"></div>
   <h2>Buyer agent decision log</h2>
   <div id="log"><p class="empty">Loading…</p></div>
   <p class="sub" id="foot"></p>
@@ -85,6 +86,16 @@ $("run").onclick = async () => {
     msg.textContent = r.ok
       ? `Done. Spent today ${body.spent_today_usdc.toFixed(2)} / ${body.limit_usdc.toFixed(2)} USDC. See the decision log below.`
       : body.error;
+    if (r.ok && body.purchased) {
+      const rows = body.purchased.launches.map(s =>
+        `<div class="row"><div class="top"><span>#${s.rank} ${esc(s.name)}</span><span>${esc(s.category)}</span></div>
+         <div class="reason">TVL $${Math.round(s.tvl_usd / 1e6)}M · implied $${Math.round(s.implied_value_usd / 1e6)}M · chains ${esc((s.chains || []).join(", "))}</div></div>`).join("");
+      const det = body.purchased.detail
+        ? `<h2>Purchased detail · 0.05 USDC</h2><div class="row"><div class="top"><span>${esc(body.purchased.detail.name)}</span><span>${esc(body.purchased.detail.category)}</span></div>
+           <div class="reason">TVL $${Math.round(body.purchased.detail.tvl_usd / 1e6)}M · implied $${Math.round(body.purchased.detail.implied_value_usd / 1e6)}M · 7d ${esc(body.purchased.detail.change_7d?.toFixed?.(1) ?? "n/a")}% · age ${esc(body.purchased.detail.age_days ?? "n/a")}d</div></div>`
+        : `<h2>Detail call rejected by on-chain budget policy</h2>`;
+      $("purchased").innerHTML = `<h2>Purchased signals · 0.01 USDC</h2>${rows}${det}`;
+    }
   } catch (e) { msg.textContent = "Run failed: " + e.message; }
   btn.disabled = false; refresh();
 };

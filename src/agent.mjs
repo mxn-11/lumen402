@@ -53,6 +53,9 @@ export async function runAgent(sellerUrl) {
   const list = await buy(d.endpoint, d.reason);
   if (!list?.body?.signals?.length)
     return { steps, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
+  // The purchased data itself, so the dashboard can show judges exactly
+  // what the agent received for its money — not just that it settled.
+  const purchased = { launches: list.body.signals.slice(0, 10), detail: null };
   spent = spentToday();
 
   // Act on the data: take the top signal and decide on the detail call.
@@ -63,11 +66,12 @@ export async function runAgent(sellerUrl) {
   const detail = catalog.endpoints.find(e => e.path.startsWith("/signals/token"));
   const detailPath = `/signals/token/${top.slug}`;
   console.log(`top signal: #${top.rank} ${top.name} (${top.category}) implied $${Math.round(top.implied_value_usd / 1e6)}M`);
-  await buy({ ...detail, path: detailPath },
+  const detailRes = await buy({ ...detail, path: detailPath },
     `top-ranked signal ${top.slug}, detail worth checking; remaining budget ${(DAILY_LIMIT - spent).toFixed(2)} USDC`,
     { slug: top.slug });
+  if (detailRes?.body?.signal) purchased.detail = detailRes.body.signal;
   console.log(`budget after: spent today ${spentToday().toFixed(2)} / ${DAILY_LIMIT} USDC`);
-  return { steps, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
+  return { steps, purchased, spent_today_usdc: spentToday(), limit_usdc: DAILY_LIMIT };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
