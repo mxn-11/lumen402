@@ -103,6 +103,13 @@ Environment variables (all optional for the local demo):
 | `npm run buyer` (classic wallet) | works against the live seller | works against `localhost:4021` |
 | Smart-account agent | what the demo button runs | needs `~/.lumen402/agent.secret` and a deployed smart account (`src/deploy-wallet.mjs`; `contracts/agent-account/` holds the Rust source, no prebuilt `.wasm` is committed) |
 
+Demo pool guard: the demo button runs from 30 smart accounts (0.10 USDC/day
+each, enforced on-chain). New visitors get an untouched wallet, but new
+bindings are capped at 6 per rolling hour and the last 6 untouched wallets
+are held back, so one script rotating User-Agents cannot empty the pool
+before judges arrive. Beyond the cap a new visitor shares the least-spent
+used wallet and the dashboard shows that wallet's real remaining budget.
+
 ## On-chain references (Stellar testnet)
 
 - Spending-limit policy: `CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU`
