@@ -60,11 +60,12 @@
   .fact .val { font-family:var(--mono); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .fact .val.wrap { white-space:normal; line-height:1.5; }
   .live-dot { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(70,194,140,.16); flex:none; }
-  .iconbtn { background:none; border:1px solid var(--line-2); color:var(--muted); font:500 10.5px/1 var(--mono); border-radius:6px; padding:5px 7px; cursor:pointer; flex:none; }
+  .iconbtn { background:none; border:1px solid var(--line-2); color:var(--muted); font:500 11px/1 var(--mono); border-radius:7px; padding:0 10px; min-height:34px; cursor:pointer; flex:none; }
   .iconbtn:hover { color:var(--text); border-color:var(--accent); }
 
   /* section primitives */
   section { padding:34px 0; }
+  section[id] { scroll-margin-top:70px; } /* anchor jumps clear the sticky top bar */
   .sec-head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
   h2 { font-size:1.32rem; font-weight:600; letter-spacing:-.02em; margin:0; }
   .sec-head p { margin:0; color:var(--muted); font-size:13.5px; max-width:62ch; }
@@ -207,6 +208,7 @@
     .logrow { grid-template-columns:1fr; }
     .pill { justify-self:start; }
     .code pre { font-size:11.5px; }
+    .iconbtn, .pager button { min-height:44px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior:auto; }
@@ -236,7 +238,7 @@
     <div>
       <p class="eyebrow">x402 data · sold per call</p>
       <h1 id="title">Token-launch signals, <em>sold per call.</em></h1>
-      <p class="lede">Buyer agents pay over x402 on Stellar testnet — no account, no API key, no subscription. A Soroban smart account with an <b>on-chain spending limit</b> does the buying. Run the demo agent below, or pay for a call from your own wallet.</p>
+      <p class="lede">Buyer agents pay over x402 on Stellar testnet — no account, no API key, no subscription. A Soroban smart account with an <b>on-chain spending limit</b> does the buying. Run the demo agent, or buy a call from your own wallet.</p>
     </div>
     <dl class="facts">
       <div class="fact">
@@ -258,25 +260,25 @@
     <div id="stats"></div>
   </section>
 
-  <section id="run-panel" aria-labelledby="run-title" style="scroll-margin-top:70px">
+  <section id="run-panel" aria-labelledby="run-title">
     <div class="runpanel">
       <div class="runhead">
         <div>
           <h2 id="run-title">Run the buyer agent</h2>
-          <p>It reads the catalog, decides whether the data is worth paying for, settles on-chain, then tries a second detail call that the spending-limit policy rejects. No setup, no wallet — a demo-pool smart account is bound to your visit.</p>
+          <p>The agent reads the catalog, decides whether the data is worth paying for and settles on-chain. It then attempts a second detail call, which the spending-limit policy rejects on-chain. No setup, no wallet: a demo-pool smart account is bound to your visit.</p>
         </div>
         <span class="tag">POST /api/run-agent</span>
       </div>
       <div class="controls">
-        <button class="btn btn-primary" id="run" type="button">Run launches + detail <span class="price">0.06 USDC</span></button>
-        <button class="btn" id="run-launches" type="button">Buy launches <span class="price">0.01</span></button>
-        <button class="btn" id="run-detail" type="button">Buy token detail <span class="price">0.05</span></button>
+        <button class="btn btn-primary" id="run" type="button" title="Launches (0.01) + token detail (0.05)">Run buyer agent <span class="price">0.06 USDC</span></button>
+        <button class="btn" id="run-launches" type="button">Launches only <span class="price">0.01 USDC</span></button>
+        <button class="btn" id="run-detail" type="button">Token detail <span class="price">0.05 USDC</span></button>
         <div class="slugpick">
           <label for="detail-slug">Token</label>
           <select id="detail-slug" aria-label="Token for detail"></select>
         </div>
       </div>
-      <p class="runmsg" id="runmsg">The agent discovers the catalog, decides, pays from its budget-capped smart account, and shows what it received. The policy contract refuses any call that would exceed 0.10 USDC/day.</p>
+      <p class="runmsg" id="runmsg" role="status" aria-live="polite">The agent discovers the catalog, decides, pays from its budget-capped smart account and shows what it received. The policy contract rejects any call that would exceed 0.10 USDC/day.</p>
       <div id="purchased"></div>
     </div>
   </section>
@@ -284,7 +286,7 @@
   <section id="integrate" aria-labelledby="api-title">
     <div class="sec-head">
       <h2 id="api-title">Buy it yourself</h2>
-      <p>This is a live seller, not only a demo. Any x402 buyer agent can pay per call from its own wallet.</p>
+      <p>This is a live seller, not only a demo: any x402 buyer agent can pay per call from its own wallet.</p>
     </div>
     <div class="tablewrap">
       <table>
@@ -309,7 +311,7 @@ const res = await wrapFetchWithPayment(fetch, client)("https://www.lumen402.xyz/
 console.log(res.status, await res.text());</pre>
       <div class="cmd"><span><b>npm i</b> @x402/fetch @x402/stellar</span><span><b>BUYER_SECRET=</b>S… <b>node</b> buyer.mjs</span></div>
     </div>
-    <p class="hint">Fund the buyer with testnet XLM (Friendbot) and testnet USDC at the <a href="https://faucet.circle.com" target="_blank" rel="noopener">Circle faucet</a> (pick Stellar testnet) — the USDC trustline must exist first; <code>npm run setup</code> in the repo creates it for you. The demo button above shows a teaser only; paying agents receive the full payload.</p>
+    <p class="hint">Fund the buyer with testnet XLM (Friendbot) and testnet USDC from the <a href="https://faucet.circle.com" target="_blank" rel="noopener">Circle faucet</a> (pick Stellar testnet). The USDC trustline must exist before funding — <code>npm run setup</code> in the repo creates it. The demo above shows a teaser only; paying agents receive the full payload.</p>
   </section>
 
   <section id="onchain" aria-labelledby="onchain-title">
@@ -324,7 +326,7 @@ console.log(res.status, await res.text());</pre>
         <li><span class="role">Demo agent smart account</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO" target="_blank" rel="noopener">CA55A4RQ…IDDO</a><a href="https://stellar.expert/explorer/testnet/tx/839df135bb3e04f428dd83a4f423df68349f5dbb6c906ed82dfd31cfdee7cecb" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx 839df135…</a></li>
       </ul>
     </div>
-    <p class="onchain-links">All IDs and upload tx hashes: <a href="https://github.com/mxn-11/lumen402/blob/master/data/contracts.json" target="_blank" rel="noopener">data/contracts.json</a> · upstream x402 bug we found and reported: <a href="https://github.com/x402-foundation/x402/issues/4788" target="_blank" rel="noopener">x402#4788</a> · source: <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">mxn-11/lumen402</a> (MIT)</p>
+    <p class="onchain-links">Full IDs and upload tx hashes: <a href="https://github.com/mxn-11/lumen402/blob/master/data/contracts.json" target="_blank" rel="noopener">data/contracts.json</a> · x402 bug found and reported upstream: <a href="https://github.com/x402-foundation/x402/issues/4788" target="_blank" rel="noopener">x402#4788</a> · source: <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">mxn-11/lumen402</a> (MIT)</p>
   </section>
 
   <section id="roadmap" aria-labelledby="roadmap-title">
@@ -333,17 +335,17 @@ console.log(res.status, await res.text());</pre>
       <div class="step">
         <span class="when">Q4 2026 · live now</span>
         <h3>Testnet live</h3>
-        <p>Token-launch signals per call, x402 payments, on-chain budget policy, browser demo. Limited feature set, sample-grade data, 30 demo wallets, public decision log, demo and external testnet stats kept separate.</p>
+        <p>Token-launch signals per call, x402 payments, an on-chain budget policy and this browser demo. Sample-grade data, 30 demo wallets, a public decision log, and demo vs. external testnet stats kept separate.</p>
       </div>
       <div class="step next">
         <span class="when">Q1 2027 · next</span>
         <h3>Mainnet target</h3>
-        <p>Fuller data from more verified sources, deeper per-token detail, buyer SDK, paid alerts and more features. Testnet becomes a sandbox with frozen sample data.</p>
+        <p>Richer data from more verified sources, deeper per-token detail, a buyer SDK and paid alerts. Testnet becomes a sandbox with frozen sample data.</p>
       </div>
     </div>
   </section>
 
-  <section aria-labelledby="log-title" style="scroll-margin-top:70px">
+  <section aria-labelledby="log-title">
     <div class="sec-head">
       <h2 id="log-title">Buyer agent decision log</h2>
       <div class="logbar">
@@ -354,7 +356,7 @@ console.log(res.status, await res.text());</pre>
         </div>
       </div>
     </div>
-    <div id="log" style="scroll-margin-top:80px"><p class="empty">Loading…</p></div>
+    <div id="log" style="scroll-margin-top:70px"><p class="empty">Loading…</p></div>
   </section>
 
 </main>
@@ -386,49 +388,60 @@ async function copyText(text, btn) {
   } catch { btn.textContent = "Copy failed"; }
 }
 
+let lastSig = "";
 async function refresh() {
   try {
-  const [stats, log] = await Promise.all([
-    fetch("/api/stats").then(r => r.json()),
-    fetch("/api/decisions").then(r => r.json()),
-  ]);
-  const b = stats.budget, poolCap = b.limit_usdc * (b.pool_wallets || 1);
-  const poolPct = Math.min(100, b.spent_today_usdc / poolCap * 100);
-  const yourPct = Math.min(100, b.your_spent_usdc / b.limit_usdc * 100);
-  const tiles = (items, live) => `<div class="tiles${live ? " live" : ""}">` + items.map(([k, v, u]) =>
-    `<div class="tile"><span class="k">${k}</span><span class="v">${v}</span><span class="u">${u}</span></div>`).join("") + `</div>`;
-  $("stats").innerHTML =
-    `<div class="bandhead"><h3>Demo activity</h3><p>Labelled demo — not traction. 30 budget-capped smart accounts in a shared pool.</p></div>` +
-    tiles([
-      ["Demo paid calls", stats.total_paid_calls, "on-chain, demo"],
-      ["Demo revenue", usd(stats.revenue_usdc), "USDC demo"],
-      ["Demo wallets used", stats.unique_buyers, "unique"],
-      ["Calls today", stats.calls_today, "settled"],
-      ["Overspend rejected", stats.rejected, "by policy contract"],
-    ], false) +
-    `<div class="bandhead" style="margin-top:24px"><h3><span class="pip"></span>Live testnet · external buyers</h3><p>Wallets outside the demo pool paying the live seller.</p></div>` +
-    tiles([
-      ["Testnet paid calls", stats.testnet?.paid_calls ?? 0, "external"],
-      ["Testnet revenue", usd(stats.testnet?.revenue_usdc ?? 0), "USDC external"],
-    ], true) +
-    `<div class="budgets">
-       <div class="budget">
-         <div class="row1"><span class="k">Demo pool budget today</span><span class="v">${usd(b.spent_today_usdc)} <small>/ ${usd(poolCap)} USDC</small></span></div>
-         <div class="bar"><div style="width:${poolPct}%"></div></div>
-         <p class="note">${b.pool_wallets || 1} demo wallets × ${usd(b.limit_usdc)}/day on-chain cap each</p>
-       </div>
-       <div class="budget">
-         <div class="row1"><span class="k">Your demo wallet</span><span class="v">${usd(b.your_spent_usdc)} <small>/ ${usd(b.limit_usdc)} USDC</small></span></div>
-         <div class="bar"><div style="width:${yourPct}%"></div></div>
-         <p class="note">Bound to this browser · cap enforced on-chain by the policy contract</p>
-       </div>
-     </div>`;
-  window._log = log.decisions.slice(0, 100);
-  renderLog();
-
-  $("payto").textContent = stats.payTo;
-  $("datafact").textContent = `${stats.freshness} · as of ${stats.as_of} · ${stats.count} signals`;
-  $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · Stellar testnet, real on-chain numbers`;
+    const [stats, log] = await Promise.all([
+      fetch("/api/stats").then(r => r.json()),
+      fetch("/api/decisions").then(r => r.json()),
+    ]);
+    // Re-render only when the payload actually changed: rebuilding #stats
+    // every 3s restarted the budget-bar transition and wiped text selection
+    // in #log.
+    const sig = JSON.stringify([stats, log]);
+    if (sig !== lastSig) {
+      lastSig = sig;
+      const b = stats.budget, poolCap = b.limit_usdc * (b.pool_wallets || 1);
+      const poolPct = Math.min(100, b.spent_today_usdc / poolCap * 100);
+      const yourPct = Math.min(100, b.your_spent_usdc / b.limit_usdc * 100);
+      const tiles = (items, live) => `<div class="tiles${live ? " live" : ""}">` + items.map(([k, v, u]) =>
+        `<div class="tile"><span class="k">${k}</span><span class="v">${v}</span><span class="u">${u}</span></div>`).join("") + `</div>`;
+      $("stats").innerHTML =
+        `<div class="bandhead"><h3>Demo activity</h3><p>Labelled demo, not traction: a shared pool of ${b.pool_wallets || 30} smart accounts, each capped at ${usd(b.limit_usdc)} USDC/day on-chain.</p></div>` +
+        tiles([
+          ["Demo paid calls", stats.total_paid_calls, "on-chain"],
+          ["Demo revenue", usd(stats.revenue_usdc), "USDC"],
+          ["Demo wallets used", stats.unique_buyers, "unique"],
+          ["Calls today", stats.calls_today, "settled"],
+          ["Overspend rejected", stats.rejected, "by policy contract"],
+        ], false) +
+        `<div class="bandhead" style="margin-top:24px"><h3><span class="pip"></span>Live testnet · external buyers</h3><p>Wallets outside the demo pool paying the live seller.</p></div>` +
+        tiles([
+          ["Testnet paid calls", stats.testnet?.paid_calls ?? 0, "external"],
+          ["Testnet revenue", usd(stats.testnet?.revenue_usdc ?? 0), "USDC, external"],
+        ], true) +
+        `<div class="budgets">
+           <div class="budget">
+             <div class="row1"><span class="k">Demo pool budget today</span><span class="v">${usd(b.spent_today_usdc)} <small>/ ${usd(poolCap)} USDC</small></span></div>
+             <div class="bar"><div style="width:${poolPct}%"></div></div>
+             <p class="note">${b.pool_wallets || 1} demo wallets × ${usd(b.limit_usdc)} USDC/day cap each, enforced on-chain</p>
+           </div>
+           <div class="budget">
+             <div class="row1"><span class="k">Your demo wallet</span><span class="v">${usd(b.your_spent_usdc)} <small>/ ${usd(b.limit_usdc)} USDC</small></span></div>
+             <div class="bar"><div style="width:${yourPct}%"></div></div>
+             <p class="note">Bound to this browser visit · cap enforced on-chain by the policy contract</p>
+           </div>
+         </div>`;
+      window._log = log.decisions.slice(0, 100);
+      renderLog();
+    }
+    // Only touch text nodes when their value changed (keeps selection/caret).
+    const pay = stats.payTo;
+    const df = `${stats.freshness} · as of ${stats.as_of} · ${stats.count} signals`;
+    const ft = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · Stellar testnet · demo and external numbers live`;
+    if ($("payto").textContent !== pay) $("payto").textContent = pay;
+    if ($("datafact").textContent !== df) $("datafact").textContent = df;
+    if ($("foot").textContent !== ft) $("foot").textContent = ft;
   } catch {
     // Keep the last good numbers on screen; the 3s interval retries.
     $("datafact").textContent = "refresh failed — retrying…";
