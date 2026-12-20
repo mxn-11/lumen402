@@ -8,17 +8,18 @@
   :root { --bg:#0a0e14; --card:#121926; --line:#1f2a3d; --text:#e6edf3; --muted:#8b98a9; --accent:#f5c542; --ok:#3fb68b; --bad:#e5534b; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  main { max-width:880px; margin:0 auto; padding:32px 20px 64px; }
-  h1 { font-size:22px; margin:0; letter-spacing:.5px; }
-  .sub { color:var(--muted); margin:4px 0 24px; font-size:13px; }
+  main { max-width:880px; margin:0 auto; padding:48px 20px 80px; }
+  h1 { font-size:28px; margin:0; letter-spacing:-.5px; }
+  h1 .dot { color:var(--accent); }
+  .sub { color:var(--muted); margin:8px 0 32px; font-size:14px; max-width:640px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:24px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
   .card .label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
-  .card .value { font-size:24px; margin-top:4px; }
+  .card .value { font-size:26px; margin-top:6px; font-variant-numeric:tabular-nums; }
   .card .value small { font-size:13px; color:var(--muted); }
   .bar { height:6px; background:var(--line); border-radius:3px; margin-top:10px; overflow:hidden; }
   .bar > div { height:100%; background:var(--accent); transition:width .6s ease-out; }
-  h2 { font-size:14px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:28px 0 12px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:40px 0 14px; }
   .row { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:8px; }
   .row .top { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .endpoint { color:var(--accent); }
@@ -39,7 +40,7 @@
 </head>
 <body>
 <main>
-  <h1>Lumen402</h1>
+  <h1>Lumen402<span class="dot">.</span></h1>
   <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
   <div class="grid" id="stats"></div>
   <p><button id="run">Run buyer agent · launches + detail 0.06</button> <button id="run-launches">Buy launches · 0.01</button> <button id="run-detail">Buy token detail · 0.05</button> <select id="detail-slug" aria-label="Token for detail"></select><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
