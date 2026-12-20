@@ -48,7 +48,7 @@
 <main>
   <img class="logo" src="/logo.png" alt="Lumen402 logo">
   <h1>Lumen402<span class="dot">.</span></h1>
-  <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
+  <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription. <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">Source on GitHub</a>.</p>
   <div class="grid" id="stats"></div>
   <p><button id="run">Run buyer agent · launches + detail 0.06</button> <button id="run-launches">Buy launches · 0.01</button> <button id="run-detail">Buy token detail · 0.05</button> <select id="detail-slug" aria-label="Token for detail"></select><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
   <div id="purchased"></div>
@@ -72,6 +72,13 @@ console.log(res.status, await res.text());</pre>
     <pre class="meta" style="white-space:pre-wrap">BUYER_SECRET=S... node buyer.mjs</pre>
     <div class="reason">Fund the buyer with testnet XLM (Friendbot) and testnet USDC (Circle faucet); create the USDC trustline first.</div>
     <div class="reason">The button above runs our demo agent from a shared, budget-capped demo wallet so you can watch the full flow without setup. It shows a teaser only; paying agents receive the full data.</div>
+  </div>
+  <h2>On-chain references (Stellar testnet)</h2>
+  <div class="row">
+    <div class="meta">Spending-limit policy <a href="https://stellar.expert/explorer/testnet/contract/CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU" target="_blank" rel="noopener">CD274FJ5…FXIU</a> · deploy tx <a href="https://stellar.expert/explorer/testnet/tx/bbbb6369ca7aa46c46569ffd8cb3cc7c981dd49ff8aedea19cc17e26d9785f67" target="_blank" rel="noopener">bbbb6369…</a></div>
+    <div class="meta">Ed25519 verifier <a href="https://stellar.expert/explorer/testnet/contract/CDGWBMI2M6KMWMAEXIZ3E2CC3YO3VPJDZ43HREXABLT5K6J6L3NBSKSW" target="_blank" rel="noopener">CDGWBMI2…KSW</a> · deploy tx <a href="https://stellar.expert/explorer/testnet/tx/0814aebb510c0752a2e598e1db11112074d73a8c032d056f340b8d612338b020" target="_blank" rel="noopener">0814aebb…</a></div>
+    <div class="meta">Demo agent smart account <a href="https://stellar.expert/explorer/testnet/contract/CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO" target="_blank" rel="noopener">CA55A4RQ…IDDO</a> · deploy tx <a href="https://stellar.expert/explorer/testnet/tx/839df135bb3e04f428dd83a4f423df68349f5dbb6c906ed82dfd31cfdee7cecb" target="_blank" rel="noopener">839df135…</a></div>
+    <div class="meta">All IDs and upload tx hashes: <a href="https://github.com/mxn-11/lumen402/blob/master/data/contracts.json" target="_blank" rel="noopener">data/contracts.json</a> · upstream bug report: <a href="https://github.com/x402-foundation/x402/issues/4788" target="_blank" rel="noopener">x402#4788</a></div>
   </div>
   <h2>Roadmap</h2>
   <div class="row">

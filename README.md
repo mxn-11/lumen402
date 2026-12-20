@@ -8,7 +8,7 @@ for data, where the customers are agents.
 browser, watch it discover, decide, pay, and get blocked by its on-chain
 budget policy when it tries to overspend.
 
-Built for Stellar Hacks: Full Orbit (Dec 2026).
+Built for Stellar Hacks: Full Orbit (Dec 2026). Licence: MIT (see `LICENSE`).
 
 ## How it works
 
@@ -58,15 +58,50 @@ BUYER_SECRET=S... node buyer.mjs
 Fund the buyer with testnet XLM (Friendbot) and testnet USDC (Circle
 faucet); create the USDC trustline before claiming the faucet.
 
-## Run locally
+## Run locally (fresh clone)
+
+Requires Node >= 20. No secrets are committed; everything is testnet only.
 
 ```bash
-npm install
-npm run setup    # fund seller/buyer with testnet XLM (Friendbot) + USDC trustlines
-# then claim testnet USDC for the buyer address printed by setup (Circle faucet)
-npm start        # seller API + facilitator
-npm run buyer    # buyer agent pays and fetches signals
+npm install      # also reapplies the local @x402/stellar patch (postinstall)
+npm run setup    # Friendbot XLM for seller/buyer + USDC trustlines
+npm start        # the one command: facilitator (:4022) + seller (:4021) + daily refresh
 ```
+
+On first boot `npm start` generates a facilitator fee-payer key at
+`~/.lumen402/feepayer.secret` and prints its address. It sponsors transaction
+fees, so fund it with testnet XLM before the first payment:
+
+```bash
+curl "https://friendbot.stellar.org/?addr=<feepayer address>"
+```
+
+Then claim testnet USDC (Circle faucet) for the buyer address printed by
+`npm run setup` and pay a real 402 call from that classic wallet:
+
+```bash
+npm run buyer    # 0.01 USDC to your local seller, settles on testnet
+```
+
+Environment variables (all optional for the local demo):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `4021` | seller (public) port |
+| `FACILITATOR_PORT` | `4022` | internal facilitator port |
+| `FACILITATOR_URL` | `http://localhost:4022` | point at another facilitator (e.g. OZ Channels) |
+| `SELLER_SECRET` | generated `.wallets.json` | seller keypair in a hosted deploy |
+| `BUYER_SECRET` | from `.wallets.json` | classic buyer keypair |
+| `DATA_DIR` | `./data` | where `signals.json`, `decisions.jsonl`, `external.jsonl` live |
+| `OZ_API_KEY` | — | bearer token if `FACILITATOR_URL` requires one |
+
+### What runs where
+
+| | hosted (`www.lumen402.xyz`) | fresh clone |
+| --- | --- | --- |
+| Dashboard **Run buyer agent** button | works: pays from the server-side demo pool of 30 smart accounts | returns 503: demo-pool agent keys are server-side and not in the repo |
+| `npm run buyer` (classic wallet) | works against the live seller | works against `localhost:4021` |
+| Smart-account agent | what the demo button runs | needs `~/.lumen402/agent.secret` and a deployed smart account (`src/deploy-wallet.mjs`; `contracts/agent-account/` holds the Rust source, no prebuilt `.wasm` is committed) |
 
 ## On-chain references (Stellar testnet)
 
@@ -75,16 +110,32 @@ npm run buyer    # buyer agent pays and fetches signals
 - Demo agent smart account: `CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO`
 - Full IDs and deploy tx hashes: `data/contracts.json`
 
-## Upstream bug found and fixed
+## What is real, what is not (honest status)
 
-Smart-account x402 payments were rejected by `@x402/stellar` event
-validation (`__check_auth` events precede the transfer event). We patched
-it locally (`patches/README.md`, reapplied on `postinstall`), run a
-self-hosted facilitator, and reported upstream:
-[x402#4788](https://github.com/x402-foundation/x402/issues/4788) with fix
-PR [x402#4796](https://github.com/x402-foundation/x402/pull/4796).
-`FACILITATOR_URL` is env-configured, so the demo can switch back to OZ
-Channels once upstream ships the fix.
+- **Real:** the x402 402 challenge and settlement on Stellar testnet; the
+  smart-account spending-limit policy enforced on-chain (a second 0.05 USDC
+  detail call is rejected with `HostError: Error(Auth, InvalidAction)` by the
+  policy contract, not by the server); the decision log with tx hashes;
+  `/catalog` prices and freshness.
+- **Sample-grade:** the implied-value model is a simple comparables heuristic
+  over DefiLlama TVL; data is a daily snapshot, not live; USDC here is testnet
+  USDC. The browser demo shows a teaser (names and categories) of what the
+  paying agent received; the full payload goes only to the payer.
+- **Not built yet (roadmap):** mainnet, buyer SDK, paid alerts, further data
+  sources.
+
+## Upstream bug found and reported
+
+Smart-account x402 payments were rejected by `@x402/stellar@2.34.0` event
+validation (`__check_auth` emits non-transfer events before the transfer
+event). We patched it locally (`patches/README.md`, reapplied on
+`postinstall`), run a self-hosted facilitator, and reported upstream:
+[x402#4788](https://github.com/x402-foundation/x402/issues/4788) with fix PR
+[x402#4796](https://github.com/x402-foundation/x402/pull/4796). As of 20 Dec
+2026 the issue is confirmed by a maintainer and the PR is **closed without
+merge**; the one-line change lives in `scripts/apply-patch.mjs` and is what
+makes smart-account payers verify today. `FACILITATOR_URL` is env-configured,
+so the demo can switch back to OZ Channels once upstream ships a fix.
 
 ## Prior work declaration
 

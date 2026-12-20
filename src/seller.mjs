@@ -20,6 +20,9 @@ const facilitatorClient = new HTTPFacilitatorClient({
 const resourceServer = new x402ResourceServer(facilitatorClient)
   .register("stellar:testnet", new ExactStellarScheme());
 const app = express();
+// Behind Railway's TLS-terminating proxy: trust X-Forwarded-Proto so the
+// x402 challenge resource URL is https://, not http://.
+app.set("trust proxy", 1);
 app.get("/health", (req, res) => res.json({ ok: true, payTo: seller.publicKey() }));
 // Free discovery: buyer agents read the catalog, prices and data freshness
 // before deciding whether a paid call is worth it.
@@ -130,12 +133,19 @@ app.post("/api/run-agent", async (req, res) => {
     const mode = ["launches", "detail"].includes(req.query.mode) ? req.query.mode : "full";
     res.json(await runAgent(base, visitor, mode, poolWalletFor(visitor), req.query.slug));
   } catch (e) {
-    res.status(500).json({ error: String(e.message || e).slice(0, 300) });
+    const msg = String(e.message || e);
+    // A fresh clone has no demo-pool agent keys: say so in plain words
+    // instead of returning an ENOENT 500 to a judge clicking the button.
+    if (/agent\.secret|ENOENT/.test(msg))
+      return res.status(503).json({ error: "This deployment has no demo-pool keys. Use the hosted demo at https://www.lumen402.xyz or run `npm run buyer` locally (see README → Run locally)." });
+    res.status(500).json({ error: msg.slice(0, 300) });
   } finally { agentRunning = false; }
 });
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));
 app.get("/logo.png", (req, res) => res.sendFile(new URL("./assets/logo.png", import.meta.url).pathname));
-app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches() }));
+// Deliver the full ranked list the catalog advertises (count = 50); the
+// helper defaults to 20, which made paying buyers receive 20 of 50.
+app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches(500) }));
 app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });
 const PORT = process.env.PORT || 4021;
 app.listen(PORT, () => console.log("seller on :" + PORT, "payTo", seller.publicKey()));
