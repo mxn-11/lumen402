@@ -3,141 +3,449 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lumen402 — Operator Dashboard</title>
+<title>Lumen402 — token-launch signals, sold per call over x402</title>
+<meta name="description" content="Token-launch signals sold per call to buyer agents over x402 on Stellar testnet. No account, no API key, no subscription — spending capped by an on-chain budget policy.">
+<meta name="theme-color" content="#07090d">
+<meta property="og:title" content="Lumen402 — token-launch signals, sold per call">
+<meta property="og:description" content="AI buyers pay per call over x402 on Stellar testnet, from a smart account with an on-chain spending limit.">
+<meta property="og:url" content="https://www.lumen402.xyz/">
 <link rel="icon" type="image/png" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0a0e14; --card:#121926; --line:#1f2a3d; --text:#e6edf3; --muted:#8b98a9; --accent:#f5c542; --ok:#3fb68b; --bad:#e5534b; }
+  :root {
+    --bg:#07090d; --surface:#0c1118; --panel:#0e1420; --panel-2:#121a28;
+    --line:#1a2332; --line-2:#263248; --text:#e9eff8; --muted:#93a1b5; --dim:#64738b;
+    --accent:#f5c451; --accent-2:#ffe08a; --ink:#16110a;
+    --ok:#46c28c; --bad:#f07168;
+    --sans:"Sora", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --r:14px;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  main { max-width:880px; margin:0 auto; padding:48px 20px 80px; }
-  h1 { font-size:28px; margin:0; letter-spacing:-.5px; }
-  h1 .dot { color:var(--accent); }
-  .logo { width:72px; height:72px; border-radius:50%; margin-bottom:20px; display:block; box-shadow:0 0 60px rgba(245,197,66,.25); }
-  .sub { color:var(--muted); margin:8px 0 32px; font-size:14px; max-width:640px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:24px; align-items:stretch; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; }
-  .card .label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
-  .card .value { font-size:26px; margin-top:6px; font-variant-numeric:tabular-nums; }
-  .card .value small { font-size:13px; color:var(--muted); }
-  .bar { height:6px; background:var(--line); border-radius:3px; margin-top:10px; overflow:hidden; }
-  .bar > div { height:100%; background:var(--accent); transition:width .6s ease-out; }
-  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:40px 0 14px; }
-  .row { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:8px; }
-  .row .top { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  .endpoint { color:var(--accent); }
-  .outcome-row-settled { border-left:3px solid var(--ok); } .outcome-row-rejected { border-left:3px solid var(--bad); } .outcome-row-skipped { border-left:3px solid var(--line); }
-  .outcome-settled { color:var(--ok); } .outcome-rejected { color:var(--bad); } .outcome-skipped { color:var(--muted); }
-  .reason { color:var(--muted); font-size:13px; margin-top:4px; }
-  .meta { color:var(--muted); font-size:12px; margin-top:6px; word-break:break-all; }
-  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-  .empty { color:var(--muted); padding:20px 0; }
-  button { background:var(--accent); color:#0a0e14; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:700; cursor:pointer; transition:transform .15s ease-out, opacity .15s ease-out; }
-  button:hover { opacity:.92; }
-  button:active { transform:scale(.97); }
-  select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; }
-  pre.meta { background:#0d1320; border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto; }
-  .card, .row { box-shadow:0 1px 0 rgba(255,255,255,.03) inset; }
-  .card.testnet { border-color:var(--ok); }
-  .card.testnet .label { color:var(--ok); }
-  button:disabled { opacity:.5; cursor:wait; }
-  #runmsg { color:var(--muted); font-size:13px; margin-left:12px; }
-  @media (max-width:640px) { button, select { width:100%; margin-bottom:8px; } #runmsg { display:block; margin:8px 0 0; } }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 var(--sans); -webkit-font-smoothing:antialiased; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { color:var(--accent-2); }
+  a:focus-visible, button:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  .mono { font-family:var(--mono); }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 24px; }
+  code { font-family:var(--mono); font-size:.86em; background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:1px 5px; color:#c9d5e6; }
+
+  /* top bar */
+  .topbar { position:sticky; top:0; z-index:30; background:rgba(7,9,13,.9); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  .topbar .wrap { display:flex; align-items:center; gap:18px; height:58px; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--text); font-weight:600; letter-spacing:-.01em; }
+  .brand img { width:26px; height:26px; border-radius:50%; box-shadow:0 0 22px rgba(245,196,81,.28); }
+  .brand .dot { color:var(--accent); }
+  .badge { font:500 11px/1 var(--mono); color:var(--muted); border:1px solid var(--line-2); border-radius:99px; padding:5px 9px; }
+  .nav { margin-left:auto; display:flex; align-items:center; gap:22px; font-size:13.5px; }
+  .nav a { color:var(--muted); }
+  .nav a:hover { color:var(--text); }
+  .nav .gh { color:var(--text); }
+
+  /* hero */
+  .hero { display:grid; grid-template-columns:1.35fr .85fr; gap:48px; padding:56px 0 40px; align-items:start; }
+  .eyebrow { font:500 11.5px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 16px; }
+  h1 { margin:0; font-size:clamp(2rem, 4.1vw, 3.05rem); line-height:1.06; letter-spacing:-.035em; font-weight:600; text-wrap:balance; }
+  h1 em { font-style:normal; color:var(--accent); }
+  .lede { color:var(--muted); font-size:16px; max-width:54ch; margin:18px 0 0; }
+  .lede b { color:var(--text); font-weight:500; }
+  .facts { border:1px solid var(--line); border-radius:var(--r); background:var(--panel); padding:6px 18px; }
+  .fact { display:grid; grid-template-columns:96px 1fr; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); font-size:13px; }
+  .fact:first-child { border-top:0; }
+  .fact dt { color:var(--dim); margin:0; font:500 11px/1.3 var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+  .fact dd { margin:0; display:flex; align-items:center; gap:8px; min-width:0; color:var(--text); }
+  .fact .val { font-family:var(--mono); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fact .val.wrap { white-space:normal; line-height:1.5; }
+  .live-dot { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(70,194,140,.16); flex:none; }
+  .iconbtn { background:none; border:1px solid var(--line-2); color:var(--muted); font:500 10.5px/1 var(--mono); border-radius:6px; padding:5px 7px; cursor:pointer; flex:none; }
+  .iconbtn:hover { color:var(--text); border-color:var(--accent); }
+
+  /* section primitives */
+  section { padding:34px 0; }
+  .sec-head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  h2 { font-size:1.32rem; font-weight:600; letter-spacing:-.02em; margin:0; }
+  .sec-head p { margin:0; color:var(--muted); font-size:13.5px; max-width:62ch; }
+
+  /* stat bands */
+  .bandhead { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:22px 0 10px; }
+  .bandhead h3 { margin:0; font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--text); }
+  .bandhead p { margin:0; font-size:12.5px; color:var(--dim); }
+  .bandhead .pip { width:7px; height:7px; border-radius:50%; background:var(--ok); display:inline-block; margin-right:2px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+  .tile { background:var(--panel); padding:14px 16px 15px; display:flex; flex-direction:column; gap:2px; }
+  .tile .k { font:500 10.5px/1.3 var(--mono); letter-spacing:.09em; text-transform:uppercase; color:var(--dim); }
+  .tile .v { font-size:25px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.2; }
+  .tile .u { font-size:11.5px; color:var(--muted); }
+  .tiles.live .tile .v { color:var(--ok); }
+  .tiles.live { border-color:rgba(70,194,140,.35); }
+  .budgets { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  .budget { border:1px solid var(--line); border-radius:var(--r); background:var(--panel); padding:15px 18px 16px; }
+  .budget .row1 { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .budget .k { font:500 10.5px/1.3 var(--mono); letter-spacing:.09em; text-transform:uppercase; color:var(--dim); }
+  .budget .v { font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .budget .v small { font-size:12px; color:var(--muted); font-weight:400; }
+  .budget .note { color:var(--dim); font-size:12px; margin:8px 0 0; }
+  .bar { height:5px; background:var(--line); border-radius:99px; margin-top:11px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--accent); border-radius:99px; transition:width .5s ease-out; }
+
+  /* run panel */
+  .runpanel { border:1px solid var(--line-2); border-radius:18px; background:linear-gradient(180deg, var(--panel-2), var(--panel)); padding:22px 24px 24px; margin-top:8px; }
+  .runhead { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  .runhead p { margin:4px 0 0; color:var(--muted); font-size:13.5px; max-width:62ch; }
+  .tag { font:500 11px/1 var(--mono); color:var(--dim); border:1px solid var(--line-2); border-radius:99px; padding:6px 9px; white-space:nowrap; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:18px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 15px; border-radius:10px; border:1px solid var(--line-2); background:transparent; color:var(--text); font:500 13.5px/1 var(--sans); cursor:pointer; transition:border-color .15s, background .15s, transform .1s; }
+  .btn:hover { border-color:var(--accent); background:rgba(245,196,81,.05); }
+  .btn:active { transform:translateY(1px); }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  .btn .price { font:500 11.5px/1 var(--mono); color:var(--muted); }
+  .btn-primary { background:var(--accent); color:var(--ink); border-color:var(--accent); font-weight:600; }
+  .btn-primary .price { color:#4d3d12; }
+  .btn-primary:hover { background:var(--accent-2); border-color:var(--accent-2); }
+  .slugpick { display:flex; align-items:center; gap:8px; margin-left:auto; }
+  .slugpick label { font:500 10.5px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  select { background:var(--surface); color:var(--text); border:1px solid var(--line-2); border-radius:9px; padding:0 10px; height:44px; font:400 13px/1 var(--mono); max-width:210px; }
+  .runmsg { color:var(--muted); font-size:13px; margin:14px 0 0; min-height:20px; }
+  .runmsg.err { color:var(--bad); }
+  .runmsg.ok { color:var(--ok); }
+
+  /* purchased */
+  #purchased:empty { display:none; }
+  #purchased { margin-top:18px; }
+  .bought { border-top:1px solid var(--line); padding-top:16px; }
+  .bought + .bought { margin-top:14px; }
+  .sub { margin:0 0 8px; font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .sub .mono { color:var(--accent); font-weight:500; letter-spacing:0; }
+  .sig { display:grid; grid-template-columns:34px 1fr auto; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+  .sig:first-of-type { border-top:0; }
+  .sig .rk { font:500 12px/1 var(--mono); color:var(--dim); }
+  .sig .nm { font-weight:500; font-size:14px; }
+  .sig .note { display:block; color:var(--dim); font-size:12px; }
+  .sig .cat { font-size:12.5px; color:var(--muted); border:1px solid var(--line-2); border-radius:99px; padding:4px 9px; white-space:nowrap; }
+  .rejected-note { color:var(--bad); font-size:13px; margin:4px 0 0; }
+
+  /* tables */
+  .tablewrap { border:1px solid var(--line); border-radius:var(--r); overflow:auto; background:var(--panel); }
+  table { width:100%; border-collapse:collapse; min-width:620px; font-size:13.5px; }
+  th { text-align:left; font:500 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:13px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:13px 16px; border-top:1px solid var(--line); vertical-align:top; color:var(--muted); }
+  tr:first-child td { border-top:0; }
+  td.strong { color:var(--text); }
+  td .path { font-family:var(--mono); font-size:12.5px; color:var(--text); }
+  .get { font:600 10.5px/1 var(--mono); color:var(--ok); letter-spacing:.06em; margin-right:8px; }
+  .amt { font-family:var(--mono); font-size:12.5px; color:var(--text); white-space:nowrap; }
+  .free { color:var(--muted); font-family:var(--mono); font-size:12.5px; }
+
+  /* code */
+  .code { border:1px solid var(--line); border-radius:var(--r); background:#090d14; overflow:hidden; margin-top:14px; }
+  .code-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 12px 9px 16px; border-bottom:1px solid var(--line); }
+  .code-head span { font:500 11px/1 var(--mono); color:var(--dim); letter-spacing:.04em; }
+  .code pre { margin:0; padding:14px 16px; overflow-x:auto; font:12.5px/1.6 var(--mono); color:#c9d5e6; }
+  .cmd { display:flex; flex-wrap:wrap; gap:8px 18px; padding:12px 16px; border-top:1px solid var(--line); font:12.5px/1.5 var(--mono); color:var(--muted); }
+  .cmd b { color:var(--text); font-weight:500; }
+  .hint { color:var(--dim); font-size:12.5px; margin:12px 0 0; }
+  .hint a { text-decoration:underline; text-decoration-color:rgba(245,196,81,.4); text-underline-offset:3px; }
+
+  /* on-chain */
+  .trunc { font-family:var(--mono); font-size:12px; color:var(--text); }
+  .idlist { list-style:none; padding:0; margin:0; display:grid; gap:0; }
+  .idlist li { display:grid; grid-template-columns:200px 1fr auto; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); font-size:13px; }
+  .idlist li:first-child { border-top:0; }
+  .idlist .role { color:var(--muted); }
+  .onchain-links { margin:12px 0 0; color:var(--dim); font-size:12.5px; }
+
+  /* roadmap */
+  .steps { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .step { border:1px solid var(--line); border-radius:var(--r); background:var(--panel); padding:18px 20px; }
+  .step .when { font:500 11px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .step h3 { margin:8px 0 6px; font-size:16px; font-weight:600; letter-spacing:-.01em; }
+  .step p { margin:0; color:var(--muted); font-size:13.5px; }
+  .step.next .when { color:var(--muted); }
+
+  /* decision log */
+  .logbar { display:flex; align-items:center; gap:10px; }
+  #log { border:1px solid var(--line); border-radius:var(--r); background:var(--panel); overflow:hidden; }
+  .logrow { display:grid; grid-template-columns:1fr auto; gap:6px 18px; padding:14px 18px; border-top:1px solid var(--line); align-items:start; }
+  .logrow:first-child { border-top:0; }
+  .logrow .ep { font:500 12.5px/1.4 var(--mono); color:var(--accent); }
+  .logrow .why { margin:5px 0 0; color:var(--muted); font-size:13px; }
+  .logrow .meta { margin:7px 0 0; color:var(--dim); font:400 11.5px/1.5 var(--mono); word-break:break-word; }
+  .logrow .meta a { color:var(--muted); text-decoration:underline; text-underline-offset:2px; }
+  .logrow .meta .err { color:#c98a86; }
+  .pill { font:500 11px/1 var(--mono); border:1px solid var(--line-2); border-radius:99px; padding:5px 9px; white-space:nowrap; color:var(--muted); }
+  .pill.ok { color:var(--ok); border-color:rgba(70,194,140,.38); background:rgba(70,194,140,.07); }
+  .pill.bad { color:var(--bad); border-color:rgba(240,113,104,.38); background:rgba(240,113,104,.07); }
+  .pager { display:flex; align-items:center; gap:10px; margin-top:12px; }
+  .pager button { min-height:36px; padding:0 12px; border-radius:8px; border:1px solid var(--line-2); background:transparent; color:var(--muted); font:500 12.5px/1 var(--sans); cursor:pointer; }
+  .pager button:hover:not(:disabled) { color:var(--text); border-color:var(--accent); }
+  .pager button:disabled { opacity:.35; cursor:default; }
+  .pager .count { color:var(--dim); font:400 12px/1 var(--mono); }
+  .empty { color:var(--dim); padding:22px 18px; margin:0; font-size:13px; }
+
+  /* footer */
+  footer { border-top:1px solid var(--line); margin-top:26px; padding:26px 0 44px; }
+  footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--dim); }
+  footer .links { display:flex; gap:18px; flex-wrap:wrap; }
+  footer a { color:var(--muted); }
+  footer a:hover { color:var(--text); }
+
+  @media (max-width:900px) {
+    .hero { grid-template-columns:1fr; gap:26px; padding:38px 0 26px; }
+    .nav a:not(.gh) { display:none; }
+    .budgets, .steps { grid-template-columns:1fr; }
+    .idlist li { grid-template-columns:1fr; gap:4px; }
+  }
+  @media (max-width:620px) {
+    .wrap { padding:0 16px; }
+    .tiles { grid-template-columns:repeat(2, 1fr); }
+    .controls .btn { flex:1 1 100%; justify-content:center; }
+    .slugpick { margin-left:0; width:100%; }
+    .slugpick select { flex:1; max-width:none; }
+    .logrow { grid-template-columns:1fr; }
+    .pill { justify-self:start; }
+    .code pre { font-size:11.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    * { transition:none !important; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <img class="logo" src="/logo.png" alt="Lumen402 logo">
-  <h1>Lumen402<span class="dot">.</span></h1>
-  <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription. <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">Source on GitHub</a>.</p>
-  <div class="grid" id="stats"></div>
-  <p><button id="run">Run buyer agent · launches + detail 0.06</button> <button id="run-launches">Buy launches · 0.01</button> <button id="run-detail">Buy token detail · 0.05</button> <select id="detail-slug" aria-label="Token for detail"></select><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
-  <div id="purchased"></div>
-  <h2>Live on Stellar testnet — use it yourself</h2>
-  <div class="row">
-    <div class="reason">This is a live product, not only a demo. Any x402 buyer agent can pay per call from its own wallet, no account or API key:</div>
-    <div class="meta">GET /catalog — free discovery, prices and freshness<br>
-    GET /signals/launches — 0.01 USDC via x402<br>
-    GET /signals/token/:slug — 0.05 USDC via x402<br>
-    Network stellar:testnet · payTo <span id="payto"></span></div>
-    <div class="reason">Buyer example (Node, copy-paste):</div>
-    <pre class="meta" style="white-space:pre-wrap">npm i @x402/fetch @x402/stellar</pre>
-    <div class="reason">Save as buyer.mjs:</div>
-    <pre class="meta" style="white-space:pre-wrap">import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/logo.png" alt="Lumen402 logo"><span>Lumen402<span class="dot">.</span></span></a>
+    <span class="badge">stellar:testnet</span>
+    <nav class="nav" aria-label="Sections">
+      <a href="#run">Demo</a>
+      <a href="#integrate">API</a>
+      <a href="#onchain">On-chain</a>
+      <a href="#log">Log</a>
+      <a class="gh" href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <p class="eyebrow">x402 data · sold per call</p>
+      <h1 id="title">Token-launch signals, <em>sold per call.</em></h1>
+      <p class="lede">Buyer agents pay over x402 on Stellar testnet — no account, no API key, no subscription. A Soroban smart account with an <b>on-chain spending limit</b> does the buying. Run the demo agent below, or pay for a call from your own wallet.</p>
+    </div>
+    <dl class="facts">
+      <div class="fact">
+        <dt>Network</dt>
+        <dd><span class="live-dot"></span><span class="val">stellar:testnet</span></dd>
+      </div>
+      <div class="fact">
+        <dt>Pay to</dt>
+        <dd><span class="val" id="payto">…</span><button class="iconbtn" id="copy-payto" type="button" aria-label="Copy pay-to address">Copy</button></dd>
+      </div>
+      <div class="fact">
+        <dt>Data</dt>
+        <dd><span class="val wrap" id="datafact">loading…</span></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section aria-label="Activity">
+    <div id="stats"></div>
+  </section>
+
+  <section id="run" aria-labelledby="run-title">
+    <div class="runpanel">
+      <div class="runhead">
+        <div>
+          <h2 id="run-title">Run the buyer agent</h2>
+          <p>It reads the catalog, decides whether the data is worth paying for, settles on-chain, then tries a second detail call that the spending-limit policy rejects. No setup, no wallet — a demo-pool smart account is bound to your visit.</p>
+        </div>
+        <span class="tag">POST /api/run-agent</span>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" id="run" type="button">Run launches + detail <span class="price">0.06 USDC</span></button>
+        <button class="btn" id="run-launches" type="button">Buy launches <span class="price">0.01</span></button>
+        <button class="btn" id="run-detail" type="button">Buy token detail <span class="price">0.05</span></button>
+        <div class="slugpick">
+          <label for="detail-slug">Token</label>
+          <select id="detail-slug" aria-label="Token for detail"></select>
+        </div>
+      </div>
+      <p class="runmsg" id="runmsg">The agent discovers the catalog, decides, pays from its budget-capped smart account, and shows what it received. The policy contract refuses any call that would exceed 0.10 USDC/day.</p>
+      <div id="purchased"></div>
+    </div>
+  </section>
+
+  <section id="integrate" aria-labelledby="api-title">
+    <div class="sec-head">
+      <h2 id="api-title">Buy it yourself</h2>
+      <p>This is a live seller, not only a demo. Any x402 buyer agent can pay per call from its own wallet.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Endpoint</th><th>Price</th><th>What you get</th></tr></thead>
+        <tbody>
+          <tr><td class="strong"><span class="get">GET</span><span class="path">/catalog</span></td><td class="free">free</td><td>Endpoints, prices, <code>payTo</code>, data freshness (<code>as_of</code>, <code>fresh</code>/<code>stale</code>) and the top slugs.</td></tr>
+          <tr><td class="strong"><span class="get">GET</span><span class="path">/signals/launches</span></td><td class="amt">0.01 USDC</td><td>50 ranked pre-token protocols: TVL, 7-day change, implied-value estimate and the model inputs.</td></tr>
+          <tr><td class="strong"><span class="get">GET</span><span class="path">/signals/token/:slug</span></td><td class="amt">0.05 USDC</td><td>Per-token detail. Unknown slugs return 404 <b>before</b> payment, so a buyer is never charged for missing data.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="code">
+      <div class="code-head"><span>buyer.mjs — Node 20+</span><button class="iconbtn" type="button" data-copy="#snippet">Copy</button></div>
+<pre id="snippet">import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { createEd25519Signer } from "@x402/stellar";
+
 const signer = createEd25519Signer(process.env.BUYER_SECRET, "stellar:testnet");
 const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
 const res = await wrapFetchWithPayment(fetch, client)("https://www.lumen402.xyz/signals/launches");
 console.log(res.status, await res.text());</pre>
-    <pre class="meta" style="white-space:pre-wrap">BUYER_SECRET=S... node buyer.mjs</pre>
-    <div class="reason">Fund the buyer with testnet XLM (Friendbot) and testnet USDC (<a href="https://faucet.circle.com" target="_blank" rel="noopener">Circle faucet</a>, pick Stellar testnet); create the USDC trustline first (<code>npm run setup</code> does it for you).</div>
-    <div class="reason">The button above runs our demo agent from a shared, budget-capped demo wallet so you can watch the full flow without setup. It shows a teaser only; paying agents receive the full data.</div>
-  </div>
-  <h2>On-chain references (Stellar testnet)</h2>
-  <div class="row">
-    <div class="meta">Spending-limit policy <a href="https://stellar.expert/explorer/testnet/contract/CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU" target="_blank" rel="noopener">CD274FJ5…FXIU</a> · deploy tx <a href="https://stellar.expert/explorer/testnet/tx/bbbb6369ca7aa46c46569ffd8cb3cc7c981dd49ff8aedea19cc17e26d9785f67" target="_blank" rel="noopener">bbbb6369…</a></div>
-    <div class="meta">Ed25519 verifier <a href="https://stellar.expert/explorer/testnet/contract/CDGWBMI2M6KMWMAEXIZ3E2CC3YO3VPJDZ43HREXABLT5K6J6L3NBSKSW" target="_blank" rel="noopener">CDGWBMI2…KSW</a> · deploy tx <a href="https://stellar.expert/explorer/testnet/tx/0814aebb510c0752a2e598e1db11112074d73a8c032d056f340b8d612338b020" target="_blank" rel="noopener">0814aebb…</a></div>
-    <div class="meta">Demo agent smart account <a href="https://stellar.expert/explorer/testnet/contract/CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO" target="_blank" rel="noopener">CA55A4RQ…IDDO</a> · deploy tx <a href="https://stellar.expert/explorer/testnet/tx/839df135bb3e04f428dd83a4f423df68349f5dbb6c906ed82dfd31cfdee7cecb" target="_blank" rel="noopener">839df135…</a></div>
-    <div class="meta">All IDs and upload tx hashes: <a href="https://github.com/mxn-11/lumen402/blob/master/data/contracts.json" target="_blank" rel="noopener">data/contracts.json</a> · upstream bug report: <a href="https://github.com/x402-foundation/x402/issues/4788" target="_blank" rel="noopener">x402#4788</a></div>
-  </div>
-  <h2>Roadmap</h2>
-  <div class="row">
-    <div class="reason"><b>Q4 2026 — Testnet live.</b> Token-launch signals per call, x402 payments, on-chain budget policy, browser demo. Limited feature set, sample-grade data. 30 demo wallets, decision log, separate demo/testnet stats.</div>
-    <div class="reason"><b>Q1 2027 — Mainnet target.</b> Fuller data from more verified sources, deeper per-token detail, buyer SDK, paid alerts and more features. Testnet becomes a sandbox with frozen sample data.</div>
-  </div>
-  <h2>Buyer agent decision log</h2>
-  <div id="log"><p class="empty">Loading…</p></div>
-  <p><button id="log-prev">‹ Prev</button> <span id="log-page" class="sub"></span> <button id="log-next">Next ›</button></p>
-  <p class="sub" id="foot"></p>
+      <div class="cmd"><span><b>npm i</b> @x402/fetch @x402/stellar</span><span><b>BUYER_SECRET=</b>S… <b>node</b> buyer.mjs</span></div>
+    </div>
+    <p class="hint">Fund the buyer with testnet XLM (Friendbot) and testnet USDC at the <a href="https://faucet.circle.com" target="_blank" rel="noopener">Circle faucet</a> (pick Stellar testnet) — the USDC trustline must exist first; <code>npm run setup</code> in the repo creates it for you. The demo button above shows a teaser only; paying agents receive the full payload.</p>
+  </section>
+
+  <section id="onchain" aria-labelledby="onchain-title">
+    <div class="sec-head">
+      <h2 id="onchain-title">On-chain references</h2>
+      <p>Stellar testnet · every link opens stellar.expert.</p>
+    </div>
+    <div class="tablewrap" style="padding:6px 18px">
+      <ul class="idlist">
+        <li><span class="role">Spending-limit policy</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU" target="_blank" rel="noopener">CD274FJ5…FXIU</a><a href="https://stellar.expert/explorer/testnet/tx/bbbb6369ca7aa46c46569ffd8cb3cc7c981dd49ff8aedea19cc17e26d9785f67" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx bbbb6369…</a></li>
+        <li><span class="role">Ed25519 verifier</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CDGWBMI2M6KMWMAEXIZ3E2CC3YO3VPJDZ43HREXABLT5K6J6L3NBSKSW" target="_blank" rel="noopener">CDGWBMI2…KSW</a><a href="https://stellar.expert/explorer/testnet/tx/0814aebb510c0752a2e598e1db11112074d73a8c032d056f340b8d612338b020" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx 0814aebb…</a></li>
+        <li><span class="role">Demo agent smart account</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO" target="_blank" rel="noopener">CA55A4RQ…IDDO</a><a href="https://stellar.expert/explorer/testnet/tx/839df135bb3e04f428dd83a4f423df68349f5dbb6c906ed82dfd31cfdee7cecb" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx 839df135…</a></li>
+      </ul>
+    </div>
+    <p class="onchain-links">All IDs and upload tx hashes: <a href="https://github.com/mxn-11/lumen402/blob/master/data/contracts.json" target="_blank" rel="noopener">data/contracts.json</a> · upstream x402 bug we found and reported: <a href="https://github.com/x402-foundation/x402/issues/4788" target="_blank" rel="noopener">x402#4788</a> · source: <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">mxn-11/lumen402</a> (MIT)</p>
+  </section>
+
+  <section id="roadmap" aria-labelledby="roadmap-title">
+    <div class="sec-head"><h2 id="roadmap-title">Roadmap</h2></div>
+    <div class="steps">
+      <div class="step">
+        <span class="when">Q4 2026 · live now</span>
+        <h3>Testnet live</h3>
+        <p>Token-launch signals per call, x402 payments, on-chain budget policy, browser demo. Limited feature set, sample-grade data, 30 demo wallets, public decision log, demo and external testnet stats kept separate.</p>
+      </div>
+      <div class="step next">
+        <span class="when">Q1 2027 · next</span>
+        <h3>Mainnet target</h3>
+        <p>Fuller data from more verified sources, deeper per-token detail, buyer SDK, paid alerts and more features. Testnet becomes a sandbox with frozen sample data.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="log-title" style="scroll-margin-top:70px">
+    <div class="sec-head">
+      <h2 id="log-title">Buyer agent decision log</h2>
+      <div class="logbar">
+        <span class="count" id="log-page" style="color:var(--dim);font:400 12px/1 var(--mono)"></span>
+        <div class="pager" style="margin:0">
+          <button id="log-prev" type="button" aria-label="Previous page">‹ Prev</button>
+          <button id="log-next" type="button" aria-label="Next page">Next ›</button>
+        </div>
+      </div>
+    </div>
+    <div id="log" style="scroll-margin-top:80px"><p class="empty">Loading…</p></div>
+  </section>
+
 </main>
+
+<footer>
+  <div class="wrap">
+    <span id="foot"></span>
+    <span class="links">
+      <a href="#run">Demo</a>
+      <a href="#integrate">API</a>
+      <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">GitHub</a>
+      <a href="/catalog">/catalog</a>
+      <span>MIT</span>
+    </span>
+  </div>
+</footer>
+
 <script>
 const $ = id => document.getElementById(id);
+// Every server string interpolated into innerHTML goes through esc(); numbers go
+// through usd(), which coerces to Number. No raw network text is inserted.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = n => Number(n || 0).toFixed(2);
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const t = btn.textContent; btn.textContent = "Copied"; setTimeout(() => { btn.textContent = t; }, 1400);
+  } catch { btn.textContent = "Copy failed"; }
+}
 
 async function refresh() {
   const [stats, log] = await Promise.all([
     fetch("/api/stats").then(r => r.json()),
     fetch("/api/decisions").then(r => r.json()),
   ]);
-  const poolCap = stats.budget.limit_usdc * (stats.budget.pool_wallets || 1);
-  const pct = Math.min(100, stats.budget.spent_today_usdc / poolCap * 100);
-  $("stats").innerHTML = [
-    ["Demo paid calls", stats.total_paid_calls, "demo"],
-    ["Demo revenue", stats.revenue_usdc.toFixed(2), "USDC demo"],
-    ["Demo wallets used", stats.unique_buyers, "demo"],
-    ["Calls today", stats.calls_today, ""],
-    ["Overspend rejected", stats.rejected, "on-chain"],
-    ["Testnet paid calls", stats.testnet?.paid_calls ?? 0, "external"],
-    ["Testnet revenue", (stats.testnet?.revenue_usdc ?? 0).toFixed(2), "USDC external"],
-  ].map(([l, v, u]) => `<div class="card${l.startsWith("Testnet") ? " testnet" : ""}"><div class="label">${l}</div><div class="value">${v} <small>${u}</small></div></div>`).join("")
-  + `<div class="card"><div class="label">Demo pool budget today</div>
-       <div class="value">${stats.budget.spent_today_usdc.toFixed(2)} <small>/ ${poolCap.toFixed(2)} USDC</small></div>
-       <div class="reason">${stats.budget.pool_wallets || 1} demo wallets × ${stats.budget.limit_usdc.toFixed(2)}/day on-chain cap each</div>
-
-       <div class="bar"><div style="width:${pct}%"></div></div></div>`
-  + `<div class="card"><div class="label">Demo wallet budget</div>
-       <div class="value">${stats.budget.your_spent_usdc.toFixed(2)} <small>/ ${stats.budget.limit_usdc.toFixed(2)} USDC</small></div>
-       <div class="bar"><div style="width:${Math.min(100, stats.budget.your_spent_usdc / stats.budget.limit_usdc * 100)}%"></div></div>
-       <div class="reason">Wallet bound to your visit, cap enforced on-chain</div></div>`;
+  const b = stats.budget, poolCap = b.limit_usdc * (b.pool_wallets || 1);
+  const poolPct = Math.min(100, b.spent_today_usdc / poolCap * 100);
+  const yourPct = Math.min(100, b.your_spent_usdc / b.limit_usdc * 100);
+  const tiles = (items, live) => `<div class="tiles${live ? " live" : ""}">` + items.map(([k, v, u]) =>
+    `<div class="tile"><span class="k">${k}</span><span class="v">${v}</span><span class="u">${u}</span></div>`).join("") + `</div>`;
+  $("stats").innerHTML =
+    `<div class="bandhead"><h3>Demo activity</h3><p>Labelled demo — not traction. 30 budget-capped smart accounts in a shared pool.</p></div>` +
+    tiles([
+      ["Demo paid calls", stats.total_paid_calls, "on-chain, demo"],
+      ["Demo revenue", usd(stats.revenue_usdc), "USDC demo"],
+      ["Demo wallets used", stats.unique_buyers, "unique"],
+      ["Calls today", stats.calls_today, "settled"],
+      ["Overspend rejected", stats.rejected, "by policy contract"],
+    ], false) +
+    `<div class="bandhead" style="margin-top:24px"><h3><span class="pip"></span>Live testnet · external buyers</h3><p>Wallets outside the demo pool paying the live seller.</p></div>` +
+    tiles([
+      ["Testnet paid calls", stats.testnet?.paid_calls ?? 0, "external"],
+      ["Testnet revenue", usd(stats.testnet?.revenue_usdc ?? 0), "USDC external"],
+    ], true) +
+    `<div class="budgets">
+       <div class="budget">
+         <div class="row1"><span class="k">Demo pool budget today</span><span class="v">${usd(b.spent_today_usdc)} <small>/ ${usd(poolCap)} USDC</small></span></div>
+         <div class="bar"><div style="width:${poolPct}%"></div></div>
+         <p class="note">${b.pool_wallets || 1} demo wallets × ${usd(b.limit_usdc)}/day on-chain cap each</p>
+       </div>
+       <div class="budget">
+         <div class="row1"><span class="k">Your demo wallet</span><span class="v">${usd(b.your_spent_usdc)} <small>/ ${usd(b.limit_usdc)} USDC</small></span></div>
+         <div class="bar"><div style="width:${yourPct}%"></div></div>
+         <p class="note">Bound to this browser · cap enforced on-chain by the policy contract</p>
+       </div>
+     </div>`;
   window._log = log.decisions.slice(0, 100);
   renderLog();
 
   $("payto").textContent = stats.payTo;
-  $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · testnet, real on-chain numbers`;
+  $("datafact").textContent = `${stats.freshness} · as of ${stats.as_of} · ${stats.count} signals`;
+  $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · Stellar testnet, real on-chain numbers`;
 }
+
 let logPage = 0;
+function pillClass(outcome) {
+  return outcome === "settled" ? "ok" : (outcome === "rejected" || outcome === "error" || String(outcome).startsWith("http_")) ? "bad" : "";
+}
 function renderLog() {
   const all = window._log || [];
   const pages = Math.max(1, Math.ceil(all.length / 10));
   logPage = Math.min(logPage, pages - 1);
   $("log").innerHTML = all.length ? all.slice(logPage * 10, logPage * 10 + 10).map(d => `
-    <div class="row outcome-row-${esc(d.outcome)}">
-      <div class="top">
-        <span class="endpoint">${esc(d.endpoint)}</span>
-        <span class="outcome-${esc(d.outcome)}">${esc(d.outcome)}${d.price_usdc ? ` · ${d.price_usdc.toFixed(2)} USDC` : ""}</span>
+    <div class="logrow">
+      <div>
+        <span class="ep">${esc(d.endpoint)}</span>
+        <p class="why">${esc(d.reason)}</p>
+        <p class="meta">${esc(d.ts)}${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 16))}…</a>` : ""}${d.error ? ` · <span class="err">${esc(d.error)}</span>` : ""}</p>
       </div>
-      <div class="reason">${esc(d.reason)}</div>
-      <div class="meta">${esc(d.ts)}${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 12))}…</a>` : ""}${d.error ? ` · ${esc(d.error)}` : ""}</div>
+      <span class="pill ${pillClass(d.outcome)}">${esc(d.outcome)}${d.price_usdc ? ` · ${usd(d.price_usdc)} USDC` : ""}</span>
     </div>`).join("")
     : `<p class="empty">No decisions yet.</p>`;
   $("log-page").textContent = `Page ${logPage + 1} / ${pages}`;
@@ -148,36 +456,50 @@ $("log-prev").onclick = () => { logPage--; renderLog(); };
 $("log-next").onclick = () => { logPage++; renderLog(); };
 refresh();
 setInterval(refresh, 3000);
+
+function renderPurchased(p) {
+  const sigs = (p.launches || []).map(s =>
+    `<div class="sig"><span class="rk">#${esc(s.rank)}</span>
+       <span><span class="nm">${esc(s.name)}</span><span class="note">TVL, implied value, chains and model — delivered to the paying agent</span></span>
+       <span class="cat">${esc(s.category)}</span></div>`).join("");
+  const head = (p.launches || []).length
+    ? `<div class="bought"><h3 class="sub">Purchased signals <span class="mono">· 0.01 USDC · top 5 of ${p.total_signals}</span></h3>${sigs}</div>` : "";
+  const det = p.detail
+    ? `<div class="bought"><h3 class="sub">Purchased detail <span class="mono">· 0.05 USDC</span></h3>
+         <div class="sig" style="grid-template-columns:1fr auto"><span><span class="nm">${esc(p.detail.name)}</span><span class="note">Full detail delivered to the paying agent — this demo shows the teaser only</span></span><span class="cat">${esc(p.detail.category)}</span></div></div>`
+    : `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Rejected by the on-chain spending-limit policy — the second detail would push the day's spend past 0.10 USDC.</p></div>`;
+  return head + det;
+}
+
 async function runMode(mode) {
-  const btn = $("run"), msg = $("runmsg");
-  btn.disabled = true; msg.textContent = "Agent running: discovering, deciding, paying, settling on-chain…";
+  const msg = $("runmsg"), btns = [$("run"), $("run-launches"), $("run-detail")];
+  btns.forEach(x => x.disabled = true);
+  msg.className = "runmsg"; msg.textContent = "Agent running: discovering, deciding, paying, settling on-chain…";
   try {
     const slugQ = mode === "detail" && $("detail-slug").value ? "&slug=" + encodeURIComponent($("detail-slug").value) : "";
     const r = await fetch("/api/run-agent" + (mode ? "?mode=" + mode + slugQ : ""), { method: "POST" });
     const body = await r.json();
+    msg.className = "runmsg " + (r.ok ? "ok" : "err");
     msg.textContent = r.ok
-      ? `Done. Spent today ${body.spent_today_usdc.toFixed(2)} / ${body.limit_usdc.toFixed(2)} USDC. See the decision log below.`
+      ? `Done. Spent today ${usd(body.spent_today_usdc)} / ${usd(body.limit_usdc)} USDC — see the decision log below.`
       : (body.error || `Request failed (${r.status}), try again.`);
     if (r.ok && body.purchased) {
-      const rows = body.purchased.launches.map(s =>
-        `<div class="row"><div class="top"><span>#${s.rank} ${esc(s.name)}</span><span>${esc(s.category)}</span></div>
-         <div class="reason">TVL, implied value, chains and model: delivered to the paying agent</div></div>`).join("");
-      const det = body.purchased.detail
-        ? `<h2>Purchased detail · 0.05 USDC</h2><div class="row"><div class="top"><span>${esc(body.purchased.detail.name)}</span><span>${esc(body.purchased.detail.category)}</span></div>
-           <div class="reason">Full detail delivered to the paying agent. This demo shows the teaser only.</div></div>`
-        : `<h2>Detail call rejected by on-chain budget policy</h2>`;
-      const head = body.purchased.launches.length ? `<h2>Purchased signals · 0.01 USDC · top 5 of ${body.purchased.total_signals}</h2>${rows}` : "";
-      $("purchased").innerHTML = head + det;
+      $("purchased").innerHTML = renderPurchased(body.purchased);
       try { localStorage.setItem("lumen_purchased_html", $("purchased").innerHTML); } catch {}
     }
-  } catch (e) { msg.textContent = "Run failed: " + e.message; }
-  btn.disabled = false; refresh();
+  } catch (e) { msg.className = "runmsg err"; msg.textContent = "Run failed: " + e.message; }
+  btns.forEach(x => x.disabled = false); refresh();
 }
-fetch("/catalog").then(r => r.json()).then(c => { $("detail-slug").innerHTML = (c.top || []).map(slug => `<option value="${esc(slug)}">${esc(slug)}</option>`).join(""); }).catch(() => {});
+
+fetch("/catalog").then(r => r.json()).then(c => {
+  $("detail-slug").innerHTML = (c.top || []).map(slug => `<option value="${esc(slug)}">${esc(slug)}</option>`).join("");
+}).catch(() => {});
 try { const saved = localStorage.getItem("lumen_purchased_html"); if (saved) $("purchased").innerHTML = saved; } catch {}
 $("run").onclick = () => runMode();
 $("run-launches").onclick = () => runMode("launches");
 $("run-detail").onclick = () => runMode("detail");
+$("copy-payto").onclick = () => copyText($("payto").textContent, $("copy-payto"));
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copyText(document.querySelector(b.dataset.copy).textContent, b));
 </script>
 </body>
 </html>
