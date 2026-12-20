@@ -145,6 +145,7 @@ app.post("/api/run-agent", async (req, res) => {
 });
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));
 app.get("/logo.png", (req, res) => res.sendFile(new URL("./assets/logo.png", import.meta.url).pathname));
+app.get("/og.png", (req, res) => res.sendFile(new URL("./assets/og.png", import.meta.url).pathname));
 // Deliver the full ranked list the catalog advertises (count = 50); the
 // helper defaults to 20, which made paying buyers receive 20 of 50.
 app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches(500) }));

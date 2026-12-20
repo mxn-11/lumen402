@@ -9,7 +9,13 @@
 <meta property="og:title" content="Lumen402 — token-launch signals, sold per call">
 <meta property="og:description" content="AI buyers pay per call over x402 on Stellar testnet, from a smart account with an on-chain spending limit.">
 <meta property="og:url" content="https://www.lumen402.xyz/">
+<meta property="og:image" content="https://www.lumen402.xyz/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.lumen402.xyz/og.png">
 <link rel="icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -51,6 +57,7 @@
   /* hero */
   .hero { display:grid; grid-template-columns:1.35fr .85fr; gap:48px; padding:56px 0 40px; align-items:start; }
   .eyebrow { font:500 11.5px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 16px; }
+  .hero-logo { width:48px; height:48px; border-radius:50%; display:block; margin:0 0 18px; box-shadow:0 0 34px rgba(245,196,81,.28); }
   h1 { margin:0; font-size:clamp(2rem, 4.1vw, 3.05rem); line-height:1.06; letter-spacing:-.035em; font-weight:600; text-wrap:balance; }
   h1 em { font-style:normal; color:var(--accent); }
   .lede { color:var(--muted); font-size:16px; max-width:54ch; margin:18px 0 0; }
@@ -69,9 +76,16 @@
   /* section primitives */
   section { padding:34px 0; }
   section[id] { scroll-margin-top:70px; } /* anchor jumps clear the sticky top bar */
-  .sec-head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
-  h2 { font-size:1.32rem; font-weight:600; letter-spacing:-.02em; margin:0; }
-  .sec-head p { margin:0; color:var(--muted); font-size:13.5px; max-width:62ch; }
+  .sec-head { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-bottom:16px; }
+  .sec-head.row { flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; }
+  h2 { font-size:1.32rem; font-weight:600; letter-spacing:-.02em; margin:0; text-wrap:balance; }
+  .sec-head p { margin:0; color:var(--muted); font-size:13.5px; max-width:68ch; }
+
+  /* two-column pair: on-chain references + roadmap */
+  .twocol { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:34px 0; align-items:start; }
+  .twocol > section { padding:0; min-width:0; }
+  .twocol .idlist li { grid-template-columns:1fr; gap:2px; padding:12px 0; }
+  .twocol .idlist .role { font-size:12.5px; }
 
   /* stat bands */
   .bandhead { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:22px 0 10px; }
@@ -207,13 +221,20 @@
 
   @media (max-width:900px) {
     .hero { grid-template-columns:1fr; gap:26px; padding:38px 0 26px; }
-    .nav a:not(.gh) { display:none; }
-    .budgets, .steps { grid-template-columns:1fr; }
+    .topbar .wrap { flex-wrap:wrap; height:auto; padding-top:10px; padding-bottom:8px; gap:10px 14px; }
+    .nav { order:3; width:100%; margin-left:0; gap:18px; overflow-x:auto; scrollbar-width:none; }
+    .nav::-webkit-scrollbar { display:none; }
+    .nav a { white-space:nowrap; }
+    .budgets, .steps, .twocol { grid-template-columns:1fr; }
+    .twocol { gap:0; }
+    .twocol > section + section { padding-top:34px; }
     .idlist li { grid-template-columns:1fr; gap:4px; }
+    section[id], #log { scroll-margin-top:110px; }
   }
   @media (max-width:620px) {
     .wrap { padding:0 16px; }
     .tiles { grid-template-columns:repeat(2, 1fr); }
+    .tiles .tile:last-child:nth-child(odd) { grid-column:1 / -1; }
     .controls .btn { flex:1 1 100%; justify-content:center; }
     .slugpick { margin-left:0; width:100%; }
     .slugpick select { flex:1; max-width:none; }
@@ -252,6 +273,7 @@
 
   <section class="hero" aria-labelledby="title">
     <div>
+      <img class="hero-logo" src="/logo.png" alt="" width="48" height="48">
       <p class="eyebrow">x402 data · sold per call</p>
       <h1 id="title">Token-launch signals, <em>sold per call.</em></h1>
       <p class="lede">Buyer agents pay over x402 on Stellar testnet — no account, no API key, no subscription. A Soroban smart account with an <b>on-chain spending limit</b> does the buying. Run the demo agent, or buy a call from your own wallet.</p>
@@ -331,6 +353,7 @@ console.log(res.status, await res.text());</pre>
     <p class="hint">Fund the buyer with testnet XLM (Friendbot) and testnet USDC from the <a href="https://faucet.circle.com" target="_blank" rel="noopener">Circle faucet</a> (pick Stellar testnet). The USDC trustline must exist before funding — <code>npm run setup</code> in the repo creates it. The demo above shows a teaser only; paying agents receive the full payload.</p>
   </section>
 
+  <div class="twocol">
   <section id="onchain" aria-labelledby="onchain-title">
     <div class="sec-head">
       <h2 id="onchain-title">On-chain references</h2>
@@ -361,9 +384,10 @@ console.log(res.status, await res.text());</pre>
       </div>
     </div>
   </section>
+  </div>
 
   <section aria-labelledby="log-title">
-    <div class="sec-head">
+    <div class="sec-head row">
       <h2 id="log-title">Buyer agent decision log</h2>
       <div class="logbar">
         <span class="count" id="log-page" style="color:var(--dim);font:400 12px/1 var(--mono)"></span>
