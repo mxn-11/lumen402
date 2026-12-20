@@ -22,13 +22,17 @@
     --sans:"Sora", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     --r:14px;
+    --ease-out:cubic-bezier(.23,1,.32,1);
   }
   * { box-sizing:border-box; }
-  html { scroll-behavior:smooth; }
+  html { scroll-behavior:smooth; color-scheme:dark; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 var(--sans); -webkit-font-smoothing:antialiased; }
-  a { color:var(--accent); text-decoration:none; }
-  a:hover { color:var(--accent-2); }
+  a { color:var(--accent); text-decoration:none; transition:color 150ms var(--ease-out); }
   a:focus-visible, button:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+  a, button, select { touch-action:manipulation; -webkit-tap-highlight-color:rgba(245,196,81,.16); }
+  .skip { position:absolute; left:8px; top:-60px; z-index:60; background:var(--accent); color:var(--ink); font-weight:600; font-size:13px; padding:10px 14px; border-radius:8px; transition:top 120ms var(--ease-out); }
+  .skip:focus { top:8px; }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
   .mono { font-family:var(--mono); }
   .wrap { max-width:1120px; margin:0 auto; padding:0 24px; }
   code { font-family:var(--mono); font-size:.86em; background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:1px 5px; color:#c9d5e6; }
@@ -41,8 +45,7 @@
   .brand .dot { color:var(--accent); }
   .badge { font:500 11px/1 var(--mono); color:var(--muted); border:1px solid var(--line-2); border-radius:99px; padding:5px 9px; }
   .nav { margin-left:auto; display:flex; align-items:center; gap:22px; font-size:13.5px; }
-  .nav a { color:var(--muted); }
-  .nav a:hover { color:var(--text); }
+  .nav a { color:var(--muted); transition:color 150ms var(--ease-out); }
   .nav .gh { color:var(--text); }
 
   /* hero */
@@ -60,8 +63,8 @@
   .fact .val { font-family:var(--mono); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .fact .val.wrap { white-space:normal; line-height:1.5; }
   .live-dot { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(70,194,140,.16); flex:none; }
-  .iconbtn { background:none; border:1px solid var(--line-2); color:var(--muted); font:500 11px/1 var(--mono); border-radius:7px; padding:0 10px; min-height:34px; cursor:pointer; flex:none; }
-  .iconbtn:hover { color:var(--text); border-color:var(--accent); }
+  .iconbtn { background:none; border:1px solid var(--line-2); color:var(--muted); font:500 11px/1 var(--mono); border-radius:7px; padding:0 10px; min-height:34px; cursor:pointer; flex:none; transition:color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out); }
+  .iconbtn:active { transform:scale(.97); }
 
   /* section primitives */
   section { padding:34px 0; }
@@ -90,7 +93,7 @@
   .budget .v small { font-size:12px; color:var(--muted); font-weight:400; }
   .budget .note { color:var(--dim); font-size:12px; margin:8px 0 0; }
   .bar { height:5px; background:var(--line); border-radius:99px; margin-top:11px; overflow:hidden; }
-  .bar > div { height:100%; background:var(--accent); border-radius:99px; transition:width .5s ease-out; }
+  .bar > div { height:100%; background:var(--accent); border-radius:99px; transform-origin:left; transform:scaleX(0); transition:transform 300ms var(--ease-out); }
 
   /* run panel */
   .runpanel { border:1px solid var(--line-2); border-radius:18px; background:linear-gradient(180deg, var(--panel-2), var(--panel)); padding:22px 24px 24px; margin-top:8px; }
@@ -98,14 +101,12 @@
   .runhead p { margin:4px 0 0; color:var(--muted); font-size:13.5px; max-width:62ch; }
   .tag { font:500 11px/1 var(--mono); color:var(--dim); border:1px solid var(--line-2); border-radius:99px; padding:6px 9px; white-space:nowrap; }
   .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:18px; }
-  .btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 15px; border-radius:10px; border:1px solid var(--line-2); background:transparent; color:var(--text); font:500 13.5px/1 var(--sans); cursor:pointer; transition:border-color .15s, background .15s, transform .1s; }
-  .btn:hover { border-color:var(--accent); background:rgba(245,196,81,.05); }
-  .btn:active { transform:translateY(1px); }
+  .btn { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 15px; border-radius:10px; border:1px solid var(--line-2); background:transparent; color:var(--text); font:500 13.5px/1 var(--sans); cursor:pointer; transition:transform 120ms var(--ease-out), border-color 150ms var(--ease-out), background 150ms var(--ease-out); }
+  .btn:active { transform:scale(.97); }
   .btn:disabled { opacity:.5; cursor:wait; }
   .btn .price { font:500 11.5px/1 var(--mono); color:var(--muted); }
   .btn-primary { background:var(--accent); color:var(--ink); border-color:var(--accent); font-weight:600; }
   .btn-primary .price { color:#4d3d12; }
-  .btn-primary:hover { background:var(--accent-2); border-color:var(--accent-2); }
   .slugpick { display:flex; align-items:center; gap:8px; margin-left:auto; }
   .slugpick label { font:500 10.5px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
   select { background:var(--surface); color:var(--text); border:1px solid var(--line-2); border-radius:9px; padding:0 10px; height:44px; font:400 13px/1 var(--mono); max-width:210px; }
@@ -180,8 +181,8 @@
   .pill.ok { color:var(--ok); border-color:rgba(70,194,140,.38); background:rgba(70,194,140,.07); }
   .pill.bad { color:var(--bad); border-color:rgba(240,113,104,.38); background:rgba(240,113,104,.07); }
   .pager { display:flex; align-items:center; gap:10px; margin-top:12px; }
-  .pager button { min-height:36px; padding:0 12px; border-radius:8px; border:1px solid var(--line-2); background:transparent; color:var(--muted); font:500 12.5px/1 var(--sans); cursor:pointer; }
-  .pager button:hover:not(:disabled) { color:var(--text); border-color:var(--accent); }
+  .pager button { min-height:36px; padding:0 12px; border-radius:8px; border:1px solid var(--line-2); background:transparent; color:var(--muted); font:500 12.5px/1 var(--sans); cursor:pointer; transition:transform 120ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
+  .pager button:active:not(:disabled) { transform:scale(.97); }
   .pager button:disabled { opacity:.35; cursor:default; }
   .pager .count { color:var(--dim); font:400 12px/1 var(--mono); }
   .empty { color:var(--dim); padding:22px 18px; margin:0; font-size:13px; }
@@ -191,7 +192,18 @@
   footer .wrap { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--dim); }
   footer .links { display:flex; gap:18px; flex-wrap:wrap; }
   footer a { color:var(--muted); }
-  footer a:hover { color:var(--text); }
+
+  /* Hover only for devices with a real hover pointer: prevents sticky hover
+     after a tap on touch screens. */
+  @media (hover:hover) and (pointer:fine) {
+    a:hover { color:var(--accent-2); }
+    .nav a:hover { color:var(--text); }
+    .iconbtn:hover { color:var(--text); border-color:var(--accent); }
+    .btn:hover { border-color:var(--accent); background:rgba(245,196,81,.05); }
+    .btn-primary:hover { background:var(--accent-2); border-color:var(--accent-2); }
+    .pager button:hover:not(:disabled) { color:var(--text); border-color:var(--accent); }
+    footer a:hover { color:var(--text); }
+  }
 
   @media (max-width:900px) {
     .hero { grid-template-columns:1fr; gap:26px; padding:38px 0 26px; }
@@ -212,15 +224,19 @@
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior:auto; }
-    * { transition:none !important; }
+    .btn, .iconbtn, .pager button, .nav a, a { transition-property:color, border-color, background-color; }
+    .btn:active, .iconbtn:active, .pager button:active:not(:disabled) { transform:none; }
+    .bar > div { transition:none; }
   }
 </style>
 </head>
 <body>
 
+<a class="skip" href="#main">Skip to content</a>
+
 <header class="topbar">
   <div class="wrap">
-    <a class="brand" href="/"><img src="/logo.png" alt="Lumen402 logo"><span>Lumen402<span class="dot">.</span></span></a>
+    <a class="brand" href="/"><img src="/logo.png" alt="Lumen402 logo" width="26" height="26"><span>Lumen402<span class="dot">.</span></span></a>
     <span class="badge">stellar:testnet</span>
     <nav class="nav" aria-label="Sections">
       <a href="#run-panel">Demo</a>
@@ -232,7 +248,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main id="main" class="wrap">
 
   <section class="hero" aria-labelledby="title">
     <div>
@@ -256,7 +272,8 @@
     </dl>
   </section>
 
-  <section aria-label="Activity">
+  <section aria-labelledby="activity-title">
+    <h2 id="activity-title" class="sr-only">Activity</h2>
     <div id="stats"></div>
   </section>
 
@@ -275,7 +292,7 @@
         <button class="btn" id="run-detail" type="button">Token detail <span class="price">0.05 USDC</span></button>
         <div class="slugpick">
           <label for="detail-slug">Token</label>
-          <select id="detail-slug" aria-label="Token for detail"></select>
+          <select id="detail-slug" aria-label="Token for detail"><option value="" disabled selected>Loading…</option></select>
         </div>
       </div>
       <p class="runmsg" id="runmsg" role="status" aria-live="polite">The agent discovers the catalog, decides, pays from its budget-capped smart account and shows what it received. The policy contract rejects any call that would exceed 0.10 USDC/day.</p>
@@ -423,12 +440,12 @@ async function refresh() {
         `<div class="budgets">
            <div class="budget">
              <div class="row1"><span class="k">Demo pool budget today</span><span class="v">${usd(b.spent_today_usdc)} <small>/ ${usd(poolCap)} USDC</small></span></div>
-             <div class="bar"><div style="width:${poolPct}%"></div></div>
+             <div class="bar"><div style="transform:scaleX(${(poolPct / 100).toFixed(4)})"></div></div>
              <p class="note">${b.pool_wallets || 1} demo wallets × ${usd(b.limit_usdc)} USDC/day cap each, enforced on-chain</p>
            </div>
            <div class="budget">
              <div class="row1"><span class="k">Your demo wallet</span><span class="v">${usd(b.your_spent_usdc)} <small>/ ${usd(b.limit_usdc)} USDC</small></span></div>
-             <div class="bar"><div style="width:${yourPct}%"></div></div>
+             <div class="bar"><div style="transform:scaleX(${(yourPct / 100).toFixed(4)})"></div></div>
              <p class="note">Bound to this browser visit · cap enforced on-chain by the policy contract</p>
            </div>
          </div>`;
@@ -491,7 +508,7 @@ function renderPurchased(p, steps = []) {
     det = `<div class="bought"><h3 class="sub">Purchased detail <span class="mono">· 0.05 USDC</span></h3>
          <div class="sig" style="grid-template-columns:1fr auto"><span><span class="nm">${esc(p.detail.name)}</span><span class="note">Full detail delivered to the paying agent — this demo shows the teaser only</span></span><span class="cat">${esc(p.detail.category)}</span></div></div>`;
   } else if (lastTry && lastTry.outcome === "rejected") {
-    det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Rejected by the on-chain spending-limit policy — the detail would push the day's spend past 0.10 USDC.</p></div>`;
+    det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Rejected by the on-chain spending-limit policy — the detail would push the day’s spend past 0.10 USDC.</p></div>`;
   } else if (lastTry) {
     det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Detail call did not settle (${esc(lastTry.outcome)}${lastTry.error ? " — " + esc(lastTry.error) : ""}).</p></div>`;
   }
@@ -525,7 +542,9 @@ async function runMode(mode) {
 
 fetch("/catalog").then(r => r.json()).then(c => {
   $("detail-slug").innerHTML = (c.top || []).map(slug => `<option value="${esc(slug)}">${esc(slug)}</option>`).join("");
-}).catch(() => {});
+}).catch(() => {
+  $("detail-slug").innerHTML = `<option value="">Tokens unavailable</option>`;
+});
 try { const saved = localStorage.getItem("lumen_purchased_html"); if (saved) $("purchased").innerHTML = saved; } catch {}
 $("run").onclick = () => runMode();
 $("run-launches").onclick = () => runMode("launches");
