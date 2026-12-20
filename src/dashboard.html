@@ -198,7 +198,11 @@
   .logrow .ep { font:500 12.5px/1.4 var(--mono); color:var(--accent); }
   .logrow .why { margin:5px 0 0; color:var(--muted); font-size:13px; }
   .logrow .meta { margin:7px 0 0; color:var(--dim); font:400 11.5px/1.5 var(--mono); word-break:break-word; font-variant-numeric:tabular-nums; }
-  .logrow .meta a { color:var(--muted); text-decoration:underline; text-underline-offset:2px; }
+  .logrow .meta a { color:var(--muted); text-decoration:underline; text-underline-offset:2px; padding:6px 2px; }
+  .nav a { padding:8px 4px; }
+  .cta { display:flex; gap:10px; flex-wrap:wrap; margin:20px 0 0; }
+  .cta .btn { text-decoration:none; display:inline-block; padding:12px 18px; border:1px solid var(--line); border-radius:10px; color:var(--text); }
+  .cta .btn.primary { background:var(--accent, #f5c451); color:#0a0e14; font-weight:700; border-color:transparent; }
   .logrow .meta .err { color:#c98a86; }
   .pill { font:500 11px/1 var(--mono); border:1px solid var(--line-2); border-radius:99px; padding:5px 9px; white-space:nowrap; color:var(--muted); }
   .pill.ok { color:var(--ok); border-color:rgba(70,194,140,.38); background:rgba(70,194,140,.07); }
@@ -286,6 +290,7 @@
       <p class="eyebrow">x402 data · sold per call</p>
       <h1 id="title">Token-launch signals, <em>sold per call.</em></h1>
       <p class="lede">Buyer agents pay over x402 on Stellar testnet — no account, no API key, no subscription. A Soroban smart account with an <b>on-chain spending limit</b> does the buying. Run the demo agent, or buy a call from your own wallet.</p>
+      <p class="cta"><a class="btn primary" href="#run-panel">Run the demo agent</a> <a class="btn" href="#integrate">Buy a call</a></p>
       <p class="built">Built on <a href="https://stellar.org" target="_blank" rel="noopener">Stellar</a> · <a href="https://github.com/x402-foundation/x402" target="_blank" rel="noopener">x402</a> · Soroban</p>
     </div>
     <dl class="facts">
@@ -539,7 +544,7 @@ function renderLog() {
       <div>
         <span class="ep">${esc(d.endpoint)}</span>
         <p class="why">${esc(d.reason)}</p>
-        <p class="meta"><time datetime="${esc(d.ts)}" title="${esc(d.ts)}">${esc(fmtTs(d.ts))}</time>${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 16))}…</a>` : ""}${d.error ? ` · <span class="err">${esc(d.error)}</span>` : ""}</p>
+        <p class="meta"><time datetime="${esc(d.ts)}" title="${esc(d.ts)}">${esc(fmtTs(d.ts))}</time>${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 16))}…</a>` : ""}${d.outcome === "rejected" ? ` · <span class="err">Rejected on-chain by the spending-limit policy</span>` : d.error ? ` · <span class="err">${esc(d.error)}</span>` : ""}</p>
       </div>
       <span class="pill ${pillClass(d.outcome)}">${esc(d.outcome)}${d.price_usdc ? ` · ${usd(d.price_usdc)} USDC` : ""}</span>
     </div>`).join("")
@@ -571,7 +576,7 @@ function renderPurchased(p, steps = []) {
   } else if (lastTry && lastTry.outcome === "rejected") {
     det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Rejected by the on-chain spending-limit policy — the detail would push the day’s spend past 0.10 USDC.</p></div>`;
   } else if (lastTry) {
-    det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Detail call did not settle (${esc(lastTry.outcome)}${lastTry.error ? " — " + esc(lastTry.error) : ""}).</p></div>`;
+    det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Detail call did not settle (${esc(lastTry.outcome)}).</p></div>`;
   }
   return head + det;
 }

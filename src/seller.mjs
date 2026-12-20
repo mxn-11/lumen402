@@ -44,8 +44,8 @@ app.get("/health", (req, res) => res.json({ ok: true, payTo: seller.publicKey() 
 app.get("/catalog", (req, res) => res.json({
   ...meta(), payTo: seller.publicKey(), network: "stellar:testnet", top: launches(5).map(x => x.slug),
   endpoints: [
-    { path: "/signals/launches", price_usdc: 0.01, description: "Token-launch signals list" },
-    { path: "/signals/token/:slug", price_usdc: 0.05, description: "Per-token launch detail" },
+    { path: "/signals/launches", price_usdc: 0.01, description: "Ranked pre-token protocols with TVL, 7d change and implied value from a comparables model; daily snapshot with as_of and fresh/stale label" },
+    { path: "/signals/token/:slug", price_usdc: 0.05, description: "Per-token launch detail by slug; unknown slug returns 404 before payment" },
   ],
 }));
 // Unknown slug must 404 before payment: never charge for data we do not have.
@@ -54,8 +54,8 @@ app.get("/signals/token/:id", (req, res, next) => {
   next();
 });
 app.use(paymentMiddleware({
-  "GET /signals/launches": { accepts: [{ scheme: "exact", price: "$0.01", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Token-launch signals list" },
-  "GET /signals/token/:id": { accepts: [{ scheme: "exact", price: "$0.05", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Per-token launch detail" },
+  "GET /signals/launches": { accepts: [{ scheme: "exact", price: "$0.01", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Ranked pre-token protocols with TVL, 7d change and implied value from a comparables model; daily snapshot with as_of and fresh/stale label" },
+  "GET /signals/token/:id": { accepts: [{ scheme: "exact", price: "$0.05", network: "stellar:testnet", payTo: seller.publicKey() }], description: "Per-token launch detail by slug; unknown slug returns 404 before payment" },
 }, resourceServer));
 // Operator dashboard: public, read-only. Real numbers only, testnet labelled.
 // External testnet payments: logged separately from demo decisions so
@@ -159,12 +159,19 @@ app.post("/api/run-agent", async (req, res) => {
   } finally { agentRunning = false; }
 });
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));
-app.get("/logo.png", (req, res) => res.sendFile(new URL("./assets/logo.png", import.meta.url).pathname));
-app.get("/og.png", (req, res) => res.sendFile(new URL("./assets/og.png", import.meta.url).pathname));
+const asset = (f) => (req, res) => { res.set("Cache-Control", "public, max-age=86400"); res.sendFile(new URL(f, import.meta.url).pathname); };
+app.get("/logo.png", asset("./assets/logo.png"));
+app.get("/favicon.ico", asset("./assets/logo.png"));
+app.get("/og.png", asset("./assets/og.png"));
 // Deliver the full ranked list the catalog advertises (count = 50); the
 // helper defaults to 20, which made paying buyers receive 20 of 50.
 app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches(500) }));
 app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });
+app.use((req, res) => {
+  if (req.accepts(["json", "html"]) === "html")
+    return res.status(404).send("<!doctype html><title>Lumen402 — 404</title><body style=\"background:#0a0e14;color:#e6edf3;font-family:monospace;padding:48px\"><h1>Lumen402</h1><p>Not found. Start at <a style=\"color:#f5c451\" href=\"/\">the dashboard</a> or <a style=\"color:#f5c451\" href=\"/catalog\">/catalog</a>.</p></body>");
+  res.status(404).json({ error: "not found", catalog: "/catalog" });
+});
 const PORT = process.env.PORT || 4021;
 app.listen(PORT, () => console.log("seller on :" + PORT, "payTo", seller.publicKey()));
 

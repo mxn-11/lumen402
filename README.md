@@ -8,7 +8,9 @@ for data, where the customers are agents.
 browser, watch it discover, decide, pay, and get blocked by its on-chain
 budget policy when it tries to overspend.
 
-Built for Stellar Hacks: Full Orbit (Dec 2026). Licence: MIT (see `LICENSE`).
+Built for Stellar Hacks: Full Orbit (Dec 2026).
+
+![Lumen402 dashboard](https://www.lumen402.xyz/og.png) Licence: MIT (see `LICENSE`).
 
 ## How it works
 
@@ -119,9 +121,9 @@ used wallet and the dashboard shows that wallet's real remaining budget.
 
 ## On-chain references (Stellar testnet)
 
-- Spending-limit policy: `CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU`
-- Ed25519 verifier: `CDGWBMI2M6KMWMAEXIZ3E2CC3YO3VPJDZ43HREXABLT5K6J6L3NBSKSW`
-- Demo agent smart account: `CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO`
+- Spending-limit policy: [`CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU`](https://stellar.expert/explorer/testnet/contract/CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU)
+- Ed25519 verifier: [`CDGWBMI2M6KMWMAEXIZ3E2CC3YO3VPJDZ43HREXABLT5K6J6L3NBSKSW`](https://stellar.expert/explorer/testnet/contract/CDGWBMI2M6KMWMAEXIZ3E2CC3YO3VPJDZ43HREXABLT5K6J6L3NBSKSW)
+- Demo agent smart account: [`CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO`](https://stellar.expert/explorer/testnet/contract/CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO)
 - Full IDs and deploy tx hashes: `data/contracts.json`
 
 ## What is real, what is not (honest status)
