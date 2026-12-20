@@ -221,7 +221,7 @@
     <a class="brand" href="/"><img src="/logo.png" alt="Lumen402 logo"><span>Lumen402<span class="dot">.</span></span></a>
     <span class="badge">stellar:testnet</span>
     <nav class="nav" aria-label="Sections">
-      <a href="#run">Demo</a>
+      <a href="#run-panel">Demo</a>
       <a href="#integrate">API</a>
       <a href="#onchain">On-chain</a>
       <a href="#log">Log</a>
@@ -258,7 +258,7 @@
     <div id="stats"></div>
   </section>
 
-  <section id="run" aria-labelledby="run-title">
+  <section id="run-panel" aria-labelledby="run-title" style="scroll-margin-top:70px">
     <div class="runpanel">
       <div class="runhead">
         <div>
@@ -363,7 +363,7 @@ console.log(res.status, await res.text());</pre>
   <div class="wrap">
     <span id="foot"></span>
     <span class="links">
-      <a href="#run">Demo</a>
+      <a href="#run-panel">Demo</a>
       <a href="#integrate">API</a>
       <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">GitHub</a>
       <a href="/catalog">/catalog</a>
@@ -457,17 +457,26 @@ $("log-next").onclick = () => { logPage++; renderLog(); };
 refresh();
 setInterval(refresh, 3000);
 
-function renderPurchased(p) {
+function renderPurchased(p, steps = []) {
   const sigs = (p.launches || []).map(s =>
     `<div class="sig"><span class="rk">#${esc(s.rank)}</span>
        <span><span class="nm">${esc(s.name)}</span><span class="note">TVL, implied value, chains and model — delivered to the paying agent</span></span>
        <span class="cat">${esc(s.category)}</span></div>`).join("");
   const head = (p.launches || []).length
     ? `<div class="bought"><h3 class="sub">Purchased signals <span class="mono">· 0.01 USDC · top 5 of ${p.total_signals}</span></h3>${sigs}</div>` : "";
-  const det = p.detail
-    ? `<div class="bought"><h3 class="sub">Purchased detail <span class="mono">· 0.05 USDC</span></h3>
-         <div class="sig" style="grid-template-columns:1fr auto"><span><span class="nm">${esc(p.detail.name)}</span><span class="note">Full detail delivered to the paying agent — this demo shows the teaser only</span></span><span class="cat">${esc(p.detail.category)}</span></div></div>`
-    : `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Rejected by the on-chain spending-limit policy — the second detail would push the day's spend past 0.10 USDC.</p></div>`;
+  // Only describe a detail call when one was actually attempted: a
+  // launches-only run (or a detail-only skip) must not claim a rejection.
+  const tries = (steps || []).filter(s => s.action === "buy" && String(s.endpoint || "").startsWith("/signals/token"));
+  const lastTry = tries[tries.length - 1];
+  let det = "";
+  if (p.detail) {
+    det = `<div class="bought"><h3 class="sub">Purchased detail <span class="mono">· 0.05 USDC</span></h3>
+         <div class="sig" style="grid-template-columns:1fr auto"><span><span class="nm">${esc(p.detail.name)}</span><span class="note">Full detail delivered to the paying agent — this demo shows the teaser only</span></span><span class="cat">${esc(p.detail.category)}</span></div></div>`;
+  } else if (lastTry && lastTry.outcome === "rejected") {
+    det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Rejected by the on-chain spending-limit policy — the detail would push the day's spend past 0.10 USDC.</p></div>`;
+  } else if (lastTry) {
+    det = `<div class="bought"><h3 class="sub">Detail call</h3><p class="rejected-note">Detail call did not settle (${esc(lastTry.outcome)}${lastTry.error ? " — " + esc(lastTry.error) : ""}).</p></div>`;
+  }
   return head + det;
 }
 
@@ -484,7 +493,7 @@ async function runMode(mode) {
       ? `Done. Spent today ${usd(body.spent_today_usdc)} / ${usd(body.limit_usdc)} USDC — see the decision log below.`
       : (body.error || `Request failed (${r.status}), try again.`);
     if (r.ok && body.purchased) {
-      $("purchased").innerHTML = renderPurchased(body.purchased);
+      $("purchased").innerHTML = renderPurchased(body.purchased, body.steps || []);
       try { localStorage.setItem("lumen_purchased_html", $("purchased").innerHTML); } catch {}
     }
   } catch (e) { msg.className = "runmsg err"; msg.textContent = "Run failed: " + e.message; }

@@ -6,3 +6,4 @@ runs/
 *key*.json
 .wallets.json
 data/decisions.jsonl
+data/external.jsonl

@@ -97,7 +97,9 @@ app.get("/api/stats", (req, res) => {
         unique_buyers: new Set(rows.map(r => r.payer)).size };
     } catch { return { paid_calls: 0, revenue_usdc: 0, unique_buyers: 0 }; } })(),
     budget: { limit_usdc: 0.10, spent_today_usdc: +spentToday().toFixed(2),
-      your_spent_usdc: visitor ? +spentLast24h(poolWalletFor(visitor)).toFixed(2) : 0,
+      // Read-only: /api/stats must not bind a new demo wallet (a page view or
+      // crawler hit used to consume a binding slot and a fresh pool wallet).
+      your_spent_usdc: (() => { const w = visitor && boundWalletFor(visitor); return w ? +spentLast24h(w).toFixed(2) : 0; })(),
       pool_wallets: (JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || []).length },
   });
 });
@@ -160,6 +162,14 @@ const BIND_FILE = join(process.env.DATA_DIR || new URL("../data", import.meta.ur
 // used wallet and the dashboard shows that wallet's real remaining budget.
 const POOL_RESERVE = 6;
 const NEW_BINDINGS_PER_HOUR = 6;
+// Read-only lookup of an existing visitor → wallet binding (no writes).
+function boundWalletFor(visitor) {
+  let binds = {};
+  try { if (existsSync(BIND_FILE)) binds = JSON.parse(readFileSync(BIND_FILE, "utf8")); } catch {}
+  const v = binds[visitor];
+  const w = typeof v === "string" ? v : v?.wallet;
+  return w || null;
+}
 function poolWalletFor(visitor) {
   const pool = JSON.parse(readFileSync(new URL("../data/contracts.json", import.meta.url), "utf8")).demo_pool || [];
   let binds = {};
