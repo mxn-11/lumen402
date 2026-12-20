@@ -12,7 +12,7 @@
     "start": "node src/server.mjs",
     "postinstall": "node scripts/apply-patch.mjs",
     "setup": "node src/setup.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
