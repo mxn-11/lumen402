@@ -62,6 +62,15 @@
   h1 em { font-style:normal; color:var(--accent); }
   .lede { color:var(--muted); font-size:16px; max-width:54ch; margin:18px 0 0; }
   .lede b { color:var(--text); font-weight:500; }
+  .built { margin:16px 0 0; font:500 11px/1.5 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--dim); }
+  .built a { color:var(--muted); text-decoration:underline; text-decoration-color:rgba(245,196,81,.35); text-underline-offset:3px; }
+
+  /* how it works */
+  .how { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
+  .howstep { border:1px solid var(--line); border-radius:var(--r); background:var(--panel); padding:16px 18px 17px; }
+  .howstep .k { font:500 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .howstep h3 { margin:9px 0 6px; font-size:15px; font-weight:600; letter-spacing:-.01em; }
+  .howstep p { margin:0; color:var(--muted); font-size:13px; line-height:1.55; }
   .facts { border:1px solid var(--line); border-radius:var(--r); background:var(--panel); padding:6px 18px; }
   .fact { display:grid; grid-template-columns:96px 1fr; gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); font-size:13px; }
   .fact:first-child { border-top:0; }
@@ -225,7 +234,7 @@
     .nav { order:3; width:100%; margin-left:0; gap:18px; overflow-x:auto; scrollbar-width:none; }
     .nav::-webkit-scrollbar { display:none; }
     .nav a { white-space:nowrap; }
-    .budgets, .steps, .twocol { grid-template-columns:1fr; }
+    .budgets, .steps, .twocol, .how { grid-template-columns:1fr; }
     .twocol { gap:0; }
     .twocol > section + section { padding-top:34px; }
     .idlist li { grid-template-columns:1fr; gap:4px; }
@@ -277,6 +286,7 @@
       <p class="eyebrow">x402 data · sold per call</p>
       <h1 id="title">Token-launch signals, <em>sold per call.</em></h1>
       <p class="lede">Buyer agents pay over x402 on Stellar testnet — no account, no API key, no subscription. A Soroban smart account with an <b>on-chain spending limit</b> does the buying. Run the demo agent, or buy a call from your own wallet.</p>
+      <p class="built">Built on <a href="https://stellar.org" target="_blank" rel="noopener">Stellar</a> · <a href="https://github.com/x402-foundation/x402" target="_blank" rel="noopener">x402</a> · Soroban</p>
     </div>
     <dl class="facts">
       <div class="fact">
@@ -297,6 +307,30 @@
   <section aria-labelledby="activity-title">
     <h2 id="activity-title" class="sr-only">Activity</h2>
     <div id="stats"></div>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <div class="sec-head">
+      <h2 id="how-title">How it works</h2>
+      <p>One free discovery call, then paid calls settled on Stellar — with the spending cap enforced by a contract, not by the server.</p>
+    </div>
+    <div class="how">
+      <div class="howstep">
+        <span class="k">Step 1 · Discover</span>
+        <h3>Read the catalog</h3>
+        <p>The agent calls <code>GET /catalog</code> for free: endpoints, prices, data freshness and the seller address.</p>
+      </div>
+      <div class="howstep">
+        <span class="k">Step 2 · Pay</span>
+        <h3>Answer the 402</h3>
+        <p>A paid endpoint replies <code>402</code> with an x402 challenge. The agent signs an exact USDC transfer and retries; the facilitator settles it on Stellar.</p>
+      </div>
+      <div class="howstep">
+        <span class="k">Step 3 · Cap</span>
+        <h3>Policy enforces the budget</h3>
+        <p>The payer is a Soroban smart account with a spending-limit policy (0.10 USDC/day). Anything above it is rejected by the contract — the server has no say.</p>
+      </div>
+    </div>
   </section>
 
   <section id="run-panel" aria-labelledby="run-title">

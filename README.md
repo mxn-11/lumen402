@@ -20,6 +20,9 @@ Built for Stellar Hacks: Full Orbit (Dec 2026). Licence: MIT (see `LICENSE`).
   with `as_of` and fresh/stale. Testnet data is sample-grade; mainnet is
   the Q1 2027 target with fuller, more verified sources.
 
+Architecture, paid-call sequence, contract roles and abuse controls:
+[`docs/architecture.md`](docs/architecture.md).
+
 ## The budget policy is the point
 
 The demo buyer pays from a Soroban smart account (modified OpenZeppelin
