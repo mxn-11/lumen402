@@ -1,9 +1,8 @@
 import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { createEd25519Signer } from "@x402/stellar";
-import fs from "node:fs";
-const w = JSON.parse(fs.readFileSync(new URL("../.wallets.json", import.meta.url), "utf8"));
-const signer = createEd25519Signer(w.buyer, "stellar:testnet");
+import { buyer } from "./wallets.mjs";
+const signer = createEd25519Signer(buyer.secret(), "stellar:testnet");
 const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
 const fetchWithPay = wrapFetchWithPayment(fetch, client);
 const url = process.argv[2] || "http://localhost:4021/signals/launches";

@@ -2,12 +2,23 @@
 // payers (event_not_transfer); our own facilitator sponsors fees and accepts
 // the budget-capped agent wallet. Fee cap raised for smart-account auth.
 import express from "express";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { Keypair } from "@stellar/stellar-sdk";
 import { x402Facilitator } from "@x402/core/facilitator";
 import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
 import { createEd25519Signer } from "@x402/stellar";
 
-const secret = process.env.FACILITATOR_SECRET || readFileSync(process.env.HOME + "/.lumen402/feepayer.secret", "utf8").trim();
+let secret = process.env.FACILITATOR_SECRET;
+if (!secret) {
+  const path = process.env.HOME + "/.lumen402/feepayer.secret";
+  if (existsSync(path)) secret = readFileSync(path, "utf8").trim();
+  else {
+    secret = Keypair.random().secret();
+    mkdirSync(process.env.HOME + "/.lumen402", { recursive: true });
+    writeFileSync(path, secret, { mode: 0o600 });
+    console.log("generated facilitator feepayer", Keypair.fromSecret(secret).publicKey(), "- fund it with testnet XLM (Friendbot)");
+  }
+}
 const facilitator = new x402Facilitator().register(
   "stellar:testnet",
   new ExactStellarScheme([createEd25519Signer(secret, "stellar:testnet")], {

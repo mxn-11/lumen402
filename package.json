@@ -10,7 +10,8 @@
     "agent": "node src/agent.mjs",
     "facilitator": "node src/facilitator.mjs",
     "start": "node src/server.mjs",
-    "postinstall": "node scripts/apply-patch.mjs"
+    "postinstall": "node scripts/apply-patch.mjs",
+    "setup": "node src/setup.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

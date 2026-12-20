@@ -8,6 +8,8 @@ Built for Stellar Hacks: Full Orbit (Dec 2026). Work in progress.
 
 ```bash
 npm install
-npm run seller   # paid signal API on :4021
+npm run setup    # fund seller/buyer with testnet XLM (Friendbot) + USDC trustlines
+# then claim testnet USDC for the buyer address printed by setup (Circle faucet)
+npm start        # seller API + facilitator
 npm run buyer    # buyer agent pays and fetches signals
 ```
