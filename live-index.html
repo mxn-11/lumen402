@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen402 — Operator Dashboard</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<style>
+  :root { --bg:#0a0e14; --card:#121926; --line:#1f2a3d; --text:#e6edf3; --muted:#8b98a9; --accent:#f5c542; --ok:#3fb68b; --bad:#e5534b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  main { max-width:880px; margin:0 auto; padding:48px 20px 80px; }
+  h1 { font-size:28px; margin:0; letter-spacing:-.5px; }
+  h1 .dot { color:var(--accent); }
+  .logo { width:72px; height:72px; border-radius:50%; margin-bottom:20px; display:block; box-shadow:0 0 60px rgba(245,197,66,.25); }
+  .sub { color:var(--muted); margin:8px 0 32px; font-size:14px; max-width:640px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:24px; align-items:stretch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; }
+  .card .label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+  .card .value { font-size:26px; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .card .value small { font-size:13px; color:var(--muted); }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin-top:10px; overflow:hidden; }
+  .bar > div { height:100%; background:var(--accent); transition:width .6s ease-out; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:40px 0 14px; }
+  .row { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:8px; }
+  .row .top { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .endpoint { color:var(--accent); }
+  .outcome-row-settled { border-left:3px solid var(--ok); } .outcome-row-rejected { border-left:3px solid var(--bad); } .outcome-row-skipped { border-left:3px solid var(--line); }
+  .outcome-settled { color:var(--ok); } .outcome-rejected { color:var(--bad); } .outcome-skipped { color:var(--muted); }
+  .reason { color:var(--muted); font-size:13px; margin-top:4px; }
+  .meta { color:var(--muted); font-size:12px; margin-top:6px; word-break:break-all; }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+  .empty { color:var(--muted); padding:20px 0; }
+  button { background:var(--accent); color:#0a0e14; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:700; cursor:pointer; transition:transform .15s ease-out, opacity .15s ease-out; }
+  button:hover { opacity:.92; }
+  button:active { transform:scale(.97); }
+  select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; }
+  pre.meta { background:#0d1320; border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto; }
+  .card, .row { box-shadow:0 1px 0 rgba(255,255,255,.03) inset; }
+  .card.testnet { border-color:var(--ok); }
+  .card.testnet .label { color:var(--ok); }
+  button:disabled { opacity:.5; cursor:wait; }
+  #runmsg { color:var(--muted); font-size:13px; margin-left:12px; }
+  @media (max-width:640px) { button, select { width:100%; margin-bottom:8px; } #runmsg { display:block; margin:8px 0 0; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="/logo.png" alt="Lumen402 logo">
+  <h1>Lumen402<span class="dot">.</span></h1>
+  <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
+  <div class="grid" id="stats"></div>
+  <p><button id="run">Run buyer agent · launches + detail 0.06</button> <button id="run-launches">Buy launches · 0.01</button> <button id="run-detail">Buy token detail · 0.05</button> <select id="detail-slug" aria-label="Token for detail"></select><span id="runmsg">The agent discovers the catalog, decides, and pays from its budget-capped smart account. Watch the log.</span></p>
+  <div id="purchased"></div>
+  <h2>Live on Stellar testnet — use it yourself</h2>
+  <div class="row">
+    <div class="reason">This is a live product, not only a demo. Any x402 buyer agent can pay per call from its own wallet, no account or API key:</div>
+    <div class="meta">GET /catalog — free discovery, prices and freshness<br>
+    GET /signals/launches — 0.01 USDC via x402<br>
+    GET /signals/token/:slug — 0.05 USDC via x402<br>
+    Network stellar:testnet · payTo <span id="payto"></span></div>
+    <div class="reason">Buyer example (Node, copy-paste):</div>
+    <pre class="meta" style="white-space:pre-wrap">npm i @x402/fetch @x402/stellar</pre>
+    <div class="reason">Save as buyer.mjs:</div>
+    <pre class="meta" style="white-space:pre-wrap">import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+import { ExactStellarScheme } from "@x402/stellar/exact/client";
+import { createEd25519Signer } from "@x402/stellar";
+const signer = createEd25519Signer(process.env.BUYER_SECRET, "stellar:testnet");
+const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
+const res = await wrapFetchWithPayment(fetch, client)("https://www.lumen402.xyz/signals/launches");
+console.log(res.status, await res.text());</pre>
+    <pre class="meta" style="white-space:pre-wrap">BUYER_SECRET=S... node buyer.mjs</pre>
+    <div class="reason">Fund the buyer with testnet XLM (Friendbot) and testnet USDC (Circle faucet); create the USDC trustline first.</div>
+    <div class="reason">The button above runs our demo agent from a shared, budget-capped demo wallet so you can watch the full flow without setup. It shows a teaser only; paying agents receive the full data.</div>
+  </div>
+  <h2>Roadmap</h2>
+  <div class="row">
+    <div class="reason"><b>Q4 2026 — Testnet live.</b> Token-launch signals per call, x402 payments, on-chain budget policy, browser demo. Limited feature set, sample-grade data. 30 demo wallets, decision log, separate demo/testnet stats.</div>
+    <div class="reason"><b>Q1 2027 — Mainnet target.</b> Fuller data from more verified sources, deeper per-token detail, buyer SDK, paid alerts and more features. Testnet becomes a sandbox with frozen sample data.</div>
+  </div>
+  <h2>Buyer agent decision log</h2>
+  <div id="log"><p class="empty">Loading…</p></div>
+  <p><button id="log-prev">‹ Prev</button> <span id="log-page" class="sub"></span> <button id="log-next">Next ›</button></p>
+  <p class="sub" id="foot"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function refresh() {
+  const [stats, log] = await Promise.all([
+    fetch("/api/stats").then(r => r.json()),
+    fetch("/api/decisions").then(r => r.json()),
+  ]);
+  const poolCap = stats.budget.limit_usdc * (stats.budget.pool_wallets || 1);
+  const pct = Math.min(100, stats.budget.spent_today_usdc / poolCap * 100);
+  $("stats").innerHTML = [
+    ["Demo paid calls", stats.total_paid_calls, "demo"],
+    ["Demo revenue", stats.revenue_usdc.toFixed(2), "USDC demo"],
+    ["Demo wallets used", stats.unique_buyers, "demo"],
+    ["Calls today", stats.calls_today, ""],
+    ["Overspend rejected", stats.rejected, "on-chain"],
+    ["Testnet paid calls", stats.testnet?.paid_calls ?? 0, "external"],
+    ["Testnet revenue", (stats.testnet?.revenue_usdc ?? 0).toFixed(2), "USDC external"],
+  ].map(([l, v, u]) => `<div class="card${l.startsWith("Testnet") ? " testnet" : ""}"><div class="label">${l}</div><div class="value">${v} <small>${u}</small></div></div>`).join("")
+  + `<div class="card"><div class="label">Demo pool budget today</div>
+       <div class="value">${stats.budget.spent_today_usdc.toFixed(2)} <small>/ ${poolCap.toFixed(2)} USDC</small></div>
+       <div class="reason">${stats.budget.pool_wallets || 1} demo wallets × ${stats.budget.limit_usdc.toFixed(2)}/day on-chain cap each</div>
+
+       <div class="bar"><div style="width:${pct}%"></div></div></div>`
+  + `<div class="card"><div class="label">Demo wallet budget</div>
+       <div class="value">${stats.budget.your_spent_usdc.toFixed(2)} <small>/ ${stats.budget.limit_usdc.toFixed(2)} USDC</small></div>
+       <div class="bar"><div style="width:${Math.min(100, stats.budget.your_spent_usdc / stats.budget.limit_usdc * 100)}%"></div></div>
+       <div class="reason">Wallet bound to your visit, cap enforced on-chain</div></div>`;
+  window._log = log.decisions.slice(0, 100);
+  renderLog();
+
+  $("payto").textContent = stats.payTo;
+  $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · testnet, real on-chain numbers`;
+}
+let logPage = 0;
+function renderLog() {
+  const all = window._log || [];
+  const pages = Math.max(1, Math.ceil(all.length / 10));
+  logPage = Math.min(logPage, pages - 1);
+  $("log").innerHTML = all.length ? all.slice(logPage * 10, logPage * 10 + 10).map(d => `
+    <div class="row outcome-row-${esc(d.outcome)}">
+      <div class="top">
+        <span class="endpoint">${esc(d.endpoint)}</span>
+        <span class="outcome-${esc(d.outcome)}">${esc(d.outcome)}${d.price_usdc ? ` · ${d.price_usdc.toFixed(2)} USDC` : ""}</span>
+      </div>
+      <div class="reason">${esc(d.reason)}</div>
+      <div class="meta">${esc(d.ts)}${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 12))}…</a>` : ""}${d.error ? ` · ${esc(d.error)}` : ""}</div>
+    </div>`).join("")
+    : `<p class="empty">No decisions yet.</p>`;
+  $("log-page").textContent = `Page ${logPage + 1} / ${pages}`;
+  $("log-prev").disabled = logPage === 0;
+  $("log-next").disabled = logPage >= pages - 1;
+}
+$("log-prev").onclick = () => { logPage--; renderLog(); };
+$("log-next").onclick = () => { logPage++; renderLog(); };
+refresh();
+setInterval(refresh, 3000);
+async function runMode(mode) {
+  const btn = $("run"), msg = $("runmsg");
+  btn.disabled = true; msg.textContent = "Agent running: discovering, deciding, paying, settling on-chain…";
+  try {
+    const slugQ = mode === "detail" && $("detail-slug").value ? "&slug=" + encodeURIComponent($("detail-slug").value) : "";
+    const r = await fetch("/api/run-agent" + (mode ? "?mode=" + mode + slugQ : ""), { method: "POST" });
+    const body = await r.json();
+    msg.textContent = r.ok
+      ? `Done. Spent today ${body.spent_today_usdc.toFixed(2)} / ${body.limit_usdc.toFixed(2)} USDC. See the decision log below.`
+      : (body.error || `Request failed (${r.status}), try again.`);
+    if (r.ok && body.purchased) {
+      const rows = body.purchased.launches.map(s =>
+        `<div class="row"><div class="top"><span>#${s.rank} ${esc(s.name)}</span><span>${esc(s.category)}</span></div>
+         <div class="reason">TVL, implied value, chains and model: delivered to the paying agent</div></div>`).join("");
+      const det = body.purchased.detail
+        ? `<h2>Purchased detail · 0.05 USDC</h2><div class="row"><div class="top"><span>${esc(body.purchased.detail.name)}</span><span>${esc(body.purchased.detail.category)}</span></div>
+           <div class="reason">Full detail delivered to the paying agent. This demo shows the teaser only.</div></div>`
+        : `<h2>Detail call rejected by on-chain budget policy</h2>`;
+      const head = body.purchased.launches.length ? `<h2>Purchased signals · 0.01 USDC · top 5 of ${body.purchased.total_signals}</h2>${rows}` : "";
+      $("purchased").innerHTML = head + det;
+      try { localStorage.setItem("lumen_purchased_html", $("purchased").innerHTML); } catch {}
+    }
+  } catch (e) { msg.textContent = "Run failed: " + e.message; }
+  btn.disabled = false; refresh();
+}
+fetch("/catalog").then(r => r.json()).then(c => { $("detail-slug").innerHTML = (c.top || []).map(slug => `<option value="${esc(slug)}">${esc(slug)}</option>`).join(""); }).catch(() => {});
+try { const saved = localStorage.getItem("lumen_purchased_html"); if (saved) $("purchased").innerHTML = saved; } catch {}
+$("run").onclick = () => runMode();
+$("run-launches").onclick = () => runMode("launches");
+$("run-detail").onclick = () => runMode("detail");
+</script>
+</body>
+</html>

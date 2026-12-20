@@ -55,8 +55,10 @@ console.log(res.status, await res.text());
 BUYER_SECRET=S... node buyer.mjs
 ```
 
-Fund the buyer with testnet XLM (Friendbot) and testnet USDC (Circle
-faucet); create the USDC trustline before claiming the faucet.
+Fund the buyer with testnet XLM (Friendbot) and testnet USDC — the Stellar
+Lab faucet (https://lab.stellar.org/account/fund) gives 10,000 XLM, 20 USDC
+or 20 EURC with no captcha. USDC needs a trustline first; `npm run setup`
+creates it for you, or use the Lab's "Add trustline" button once.
 
 ## Run locally (fresh clone)
 
@@ -76,8 +78,10 @@ fees, so fund it with testnet XLM before the first payment:
 curl "https://friendbot.stellar.org/?addr=<feepayer address>"
 ```
 
-Then claim testnet USDC (Circle faucet) for the buyer address printed by
-`npm run setup` and pay a real 402 call from that classic wallet:
+Then fund testnet USDC for the buyer address printed by `npm run setup`:
+open https://lab.stellar.org/account/fund, paste that address, choose
+**20 USDC → Fund** (no captcha; the trustline already exists from setup).
+Pay a real 402 call from that classic wallet:
 
 ```bash
 npm run buyer    # 0.01 USDC to your local seller, settles on testnet
