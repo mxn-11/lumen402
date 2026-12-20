@@ -23,6 +23,21 @@ const app = express();
 // Behind Railway's TLS-terminating proxy: trust X-Forwarded-Proto so the
 // x402 challenge resource URL is https://, not http://.
 app.set("trust proxy", 1);
+// Hardening: no framework banner, baseline browser security headers. The
+// dashboard is a single inline-script/inline-style page, so CSP allows inline
+// for those two while keeping everything else same-origin.
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Strict-Transport-Security", "max-age=15552000");
+  res.setHeader("Content-Security-Policy",
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+    "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+  next();
+});
 app.get("/health", (req, res) => res.json({ ok: true, payTo: seller.publicKey() }));
 // Free discovery: buyer agents read the catalog, prices and data freshness
 // before deciding whether a paid call is worth it.
