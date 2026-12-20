@@ -134,6 +134,7 @@ app.post("/api/run-agent", async (req, res) => {
   } finally { agentRunning = false; }
 });
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));
+app.get("/logo.png", (req, res) => res.sendFile(new URL("./assets/logo.png", import.meta.url).pathname));
 app.get("/signals/launches", (req, res) => res.json({ ...meta(), signals: launches() }));
 app.get("/signals/token/:id", (req, res) => { const t = token(req.params.id); if (!t) return res.status(404).json({ error: "unknown slug" }); res.json({ ...meta(), signal: t }); });
 const PORT = process.env.PORT || 4021;

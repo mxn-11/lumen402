@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lumen402 — Operator Dashboard</title>
+<link rel="icon" type="image/png" href="/logo.png">
 <style>
   :root { --bg:#0a0e14; --card:#121926; --line:#1f2a3d; --text:#e6edf3; --muted:#8b98a9; --accent:#f5c542; --ok:#3fb68b; --bad:#e5534b; }
   * { box-sizing:border-box; }
@@ -11,10 +12,10 @@
   main { max-width:880px; margin:0 auto; padding:48px 20px 80px; }
   h1 { font-size:28px; margin:0; letter-spacing:-.5px; }
   h1 .dot { color:var(--accent); }
-  .glow { width:72px; height:72px; border-radius:50%; margin-bottom:20px; background:radial-gradient(circle, #fff8e1 0%, var(--accent) 35%, rgba(245,197,66,.15) 65%, transparent 72%); box-shadow:0 0 60px rgba(245,197,66,.35); }
+  .logo { width:72px; height:72px; border-radius:50%; margin-bottom:20px; display:block; box-shadow:0 0 60px rgba(245,197,66,.25); }
   .sub { color:var(--muted); margin:8px 0 32px; font-size:14px; max-width:640px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:24px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:24px; align-items:stretch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; }
   .card .label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
   .card .value { font-size:26px; margin-top:6px; font-variant-numeric:tabular-nums; }
   .card .value small { font-size:13px; color:var(--muted); }
@@ -45,7 +46,7 @@
 </head>
 <body>
 <main>
-  <div class="glow" aria-hidden="true"></div>
+  <img class="logo" src="/logo.png" alt="Lumen402 logo">
   <h1>Lumen402<span class="dot">.</span></h1>
   <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
   <div class="grid" id="stats"></div>
