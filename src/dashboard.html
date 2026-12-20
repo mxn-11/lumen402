@@ -11,6 +11,7 @@
   main { max-width:880px; margin:0 auto; padding:48px 20px 80px; }
   h1 { font-size:28px; margin:0; letter-spacing:-.5px; }
   h1 .dot { color:var(--accent); }
+  .glow { width:72px; height:72px; border-radius:50%; margin-bottom:20px; background:radial-gradient(circle, #fff8e1 0%, var(--accent) 35%, rgba(245,197,66,.15) 65%, transparent 72%); box-shadow:0 0 60px rgba(245,197,66,.35); }
   .sub { color:var(--muted); margin:8px 0 32px; font-size:14px; max-width:640px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:24px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
@@ -23,6 +24,7 @@
   .row { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:8px; }
   .row .top { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .endpoint { color:var(--accent); }
+  .outcome-row-settled { border-left:3px solid var(--ok); } .outcome-row-rejected { border-left:3px solid var(--bad); } .outcome-row-skipped { border-left:3px solid var(--line); }
   .outcome-settled { color:var(--ok); } .outcome-rejected { color:var(--bad); } .outcome-skipped { color:var(--muted); }
   .reason { color:var(--muted); font-size:13px; margin-top:4px; }
   .meta { color:var(--muted); font-size:12px; margin-top:6px; word-break:break-all; }
@@ -34,12 +36,16 @@
   select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; }
   pre.meta { background:#0d1320; border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto; }
   .card, .row { box-shadow:0 1px 0 rgba(255,255,255,.03) inset; }
+  .card.testnet { border-color:var(--ok); }
+  .card.testnet .label { color:var(--ok); }
   button:disabled { opacity:.5; cursor:wait; }
   #runmsg { color:var(--muted); font-size:13px; margin-left:12px; }
+  @media (max-width:640px) { button, select { width:100%; margin-bottom:8px; } #runmsg { display:block; margin:8px 0 0; } }
 </style>
 </head>
 <body>
 <main>
+  <div class="glow" aria-hidden="true"></div>
   <h1>Lumen402<span class="dot">.</span></h1>
   <p class="sub">Token-launch signals, sold per call. Buyer agents pay with x402 on Stellar testnet, capped by an on-chain budget policy. No account. No API key. No subscription.</p>
   <div class="grid" id="stats"></div>
@@ -95,7 +101,7 @@ async function refresh() {
     ["Overspend rejected", stats.rejected, "on-chain"],
     ["Testnet paid calls", stats.testnet?.paid_calls ?? 0, "external"],
     ["Testnet revenue", (stats.testnet?.revenue_usdc ?? 0).toFixed(2), "USDC external"],
-  ].map(([l, v, u]) => `<div class="card"><div class="label">${l}</div><div class="value">${v} <small>${u}</small></div></div>`).join("")
+  ].map(([l, v, u]) => `<div class="card${l.startsWith("Testnet") ? " testnet" : ""}"><div class="label">${l}</div><div class="value">${v} <small>${u}</small></div></div>`).join("")
   + `<div class="card"><div class="label">Demo pool budget today</div>
        <div class="value">${stats.budget.spent_today_usdc.toFixed(2)} <small>/ ${poolCap.toFixed(2)} USDC</small></div>
        <div class="reason">${stats.budget.pool_wallets || 1} demo wallets × ${stats.budget.limit_usdc.toFixed(2)}/day on-chain cap each</div>
@@ -117,7 +123,7 @@ function renderLog() {
   const pages = Math.max(1, Math.ceil(all.length / 10));
   logPage = Math.min(logPage, pages - 1);
   $("log").innerHTML = all.length ? all.slice(logPage * 10, logPage * 10 + 10).map(d => `
-    <div class="row">
+    <div class="row outcome-row-${esc(d.outcome)}">
       <div class="top">
         <span class="endpoint">${esc(d.endpoint)}</span>
         <span class="outcome-${esc(d.outcome)}">${esc(d.outcome)}${d.price_usdc ? ` · ${d.price_usdc.toFixed(2)} USDC` : ""}</span>
