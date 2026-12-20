@@ -70,7 +70,7 @@ const client = new x402Client().register("stellar:testnet", new ExactStellarSche
 const res = await wrapFetchWithPayment(fetch, client)("https://www.lumen402.xyz/signals/launches");
 console.log(res.status, await res.text());</pre>
     <pre class="meta" style="white-space:pre-wrap">BUYER_SECRET=S... node buyer.mjs</pre>
-    <div class="reason">Fund the buyer with testnet XLM (Friendbot) and testnet USDC at <a href="https://lab.stellar.org/account/fund" target="_blank" rel="noopener">lab.stellar.org/account/fund</a> (no captcha; add the USDC trustline first — <code>npm run setup</code> does it for you).</div>
+    <div class="reason">Fund the buyer with testnet XLM (Friendbot) and testnet USDC (<a href="https://faucet.circle.com" target="_blank" rel="noopener">Circle faucet</a>, pick Stellar testnet); create the USDC trustline first (<code>npm run setup</code> does it for you).</div>
     <div class="reason">The button above runs our demo agent from a shared, budget-capped demo wallet so you can watch the full flow without setup. It shows a teaser only; paying agents receive the full data.</div>
   </div>
   <h2>On-chain references (Stellar testnet)</h2>
