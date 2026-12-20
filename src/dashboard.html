@@ -387,6 +387,7 @@ async function copyText(text, btn) {
 }
 
 async function refresh() {
+  try {
   const [stats, log] = await Promise.all([
     fetch("/api/stats").then(r => r.json()),
     fetch("/api/decisions").then(r => r.json()),
@@ -428,6 +429,10 @@ async function refresh() {
   $("payto").textContent = stats.payTo;
   $("datafact").textContent = `${stats.freshness} · as of ${stats.as_of} · ${stats.count} signals`;
   $("foot").textContent = `Data ${stats.freshness} as of ${stats.as_of} · ${stats.count} signals · seller ${stats.payTo} · Stellar testnet, real on-chain numbers`;
+  } catch {
+    // Keep the last good numbers on screen; the 3s interval retries.
+    $("datafact").textContent = "refresh failed — retrying…";
+  }
 }
 
 let logPage = 0;
@@ -488,9 +493,14 @@ async function runMode(mode) {
     const slugQ = mode === "detail" && $("detail-slug").value ? "&slug=" + encodeURIComponent($("detail-slug").value) : "";
     const r = await fetch("/api/run-agent" + (mode ? "?mode=" + mode + slugQ : ""), { method: "POST" });
     const body = await r.json();
-    msg.className = "runmsg " + (r.ok ? "ok" : "err");
+    const steps = body.steps || [];
+    const lastStep = steps[steps.length - 1];
+    const skipped = r.ok && !body.purchased && lastStep && lastStep.outcome === "skipped";
+    msg.className = "runmsg " + (r.ok ? (skipped ? "" : "ok") : "err");
     msg.textContent = r.ok
-      ? `Done. Spent today ${usd(body.spent_today_usdc)} / ${usd(body.limit_usdc)} USDC — see the decision log below.`
+      ? (skipped
+          ? `Skipped: ${lastStep.reason || "nothing was bought"}. Spent today ${usd(body.spent_today_usdc)} / ${usd(body.limit_usdc)} USDC.`
+          : `Done. Spent today ${usd(body.spent_today_usdc)} / ${usd(body.limit_usdc)} USDC — see the decision log below.`)
       : (body.error || `Request failed (${r.status}), try again.`);
     if (r.ok && body.purchased) {
       $("purchased").innerHTML = renderPurchased(body.purchased, body.steps || []);

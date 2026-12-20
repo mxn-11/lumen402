@@ -66,6 +66,7 @@ Requires Node >= 20. No secrets are committed; everything is testnet only.
 ```bash
 npm install      # also reapplies the local @x402/stellar patch (postinstall)
 npm run setup    # Friendbot XLM for seller/buyer + USDC trustlines
+npm test         # unit tests: demo-pool guard + dashboard static checks
 npm start        # the one command: facilitator (:4022) + seller (:4021) + daily refresh
 ```
 
