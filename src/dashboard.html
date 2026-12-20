@@ -22,7 +22,7 @@
 <style>
   :root {
     --bg:#07090d; --surface:#0c1118; --panel:#0e1420; --panel-2:#121a28;
-    --line:#1a2332; --line-2:#263248; --text:#e9eff8; --muted:#93a1b5; --dim:#64738b;
+    --line:#1a2332; --line-2:#263248; --text:#e9eff8; --muted:#93a1b5; --dim:#7e8da4;
     --accent:#f5c451; --accent-2:#ffe08a; --ink:#16110a;
     --ok:#46c28c; --bad:#f07168;
     --sans:"Sora", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -161,7 +161,7 @@
   td.strong { color:var(--text); }
   td .path { font-family:var(--mono); font-size:12.5px; color:var(--text); }
   .get { font:600 10.5px/1 var(--mono); color:var(--ok); letter-spacing:.06em; margin-right:8px; }
-  .amt { font-family:var(--mono); font-size:12.5px; color:var(--text); white-space:nowrap; }
+  .amt { font-family:var(--mono); font-size:12.5px; color:var(--text); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .free { color:var(--muted); font-family:var(--mono); font-size:12.5px; }
 
   /* code */
@@ -197,7 +197,7 @@
   .logrow:first-child { border-top:0; }
   .logrow .ep { font:500 12.5px/1.4 var(--mono); color:var(--accent); }
   .logrow .why { margin:5px 0 0; color:var(--muted); font-size:13px; }
-  .logrow .meta { margin:7px 0 0; color:var(--dim); font:400 11.5px/1.5 var(--mono); word-break:break-word; }
+  .logrow .meta { margin:7px 0 0; color:var(--dim); font:400 11.5px/1.5 var(--mono); word-break:break-word; font-variant-numeric:tabular-nums; }
   .logrow .meta a { color:var(--muted); text-decoration:underline; text-underline-offset:2px; }
   .logrow .meta .err { color:#c98a86; }
   .pill { font:500 11px/1 var(--mono); border:1px solid var(--line-2); border-radius:99px; padding:5px 9px; white-space:nowrap; color:var(--muted); }
@@ -295,7 +295,7 @@
       </div>
       <div class="fact">
         <dt>Pay to</dt>
-        <dd><span class="val" id="payto">…</span><button class="iconbtn" id="copy-payto" type="button" aria-label="Copy pay-to address">Copy</button></dd>
+        <dd><span class="val" id="payto" translate="no">…</span><button class="iconbtn" id="copy-payto" type="button" aria-label="Copy pay-to address">Copy</button></dd>
       </div>
       <div class="fact">
         <dt>Data</dt>
@@ -365,16 +365,16 @@
       <table>
         <thead><tr><th>Endpoint</th><th>Price</th><th>What you get</th></tr></thead>
         <tbody>
-          <tr><td class="strong"><span class="get">GET</span><span class="path">/catalog</span></td><td class="free">free</td><td>Endpoints, prices, <code>payTo</code>, data freshness (<code>as_of</code>, <code>fresh</code>/<code>stale</code>) and the top slugs.</td></tr>
-          <tr><td class="strong"><span class="get">GET</span><span class="path">/signals/launches</span></td><td class="amt">0.01 USDC</td><td>50 ranked pre-token protocols: TVL, 7-day change, implied-value estimate and the model inputs.</td></tr>
-          <tr><td class="strong"><span class="get">GET</span><span class="path">/signals/token/:slug</span></td><td class="amt">0.05 USDC</td><td>Per-token detail. Unknown slugs return 404 <b>before</b> payment, so a buyer is never charged for missing data.</td></tr>
+          <tr><td class="strong"><span class="get">GET</span><span class="path" translate="no">/catalog</span></td><td class="free">free</td><td>Endpoints, prices, <code>payTo</code>, data freshness (<code>as_of</code>, <code>fresh</code>/<code>stale</code>) and the top slugs.</td></tr>
+          <tr><td class="strong"><span class="get">GET</span><span class="path" translate="no">/signals/launches</span></td><td class="amt">0.01 USDC</td><td>50 ranked pre-token protocols: TVL, 7-day change, implied-value estimate and the model inputs.</td></tr>
+          <tr><td class="strong"><span class="get">GET</span><span class="path" translate="no">/signals/token/:slug</span></td><td class="amt">0.05 USDC</td><td>Per-token detail. Unknown slugs return 404 <b>before</b> payment, so a buyer is never charged for missing data.</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="code">
       <div class="code-head"><span>buyer.mjs — Node 20+</span><button class="iconbtn" type="button" data-copy="#snippet">Copy</button></div>
-<pre id="snippet">import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
+<pre id="snippet" translate="no">import { wrapFetchWithPayment, x402Client } from "@x402/fetch";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { createEd25519Signer } from "@x402/stellar";
 
@@ -382,7 +382,7 @@ const signer = createEd25519Signer(process.env.BUYER_SECRET, "stellar:testnet");
 const client = new x402Client().register("stellar:testnet", new ExactStellarScheme(signer));
 const res = await wrapFetchWithPayment(fetch, client)("https://www.lumen402.xyz/signals/launches");
 console.log(res.status, await res.text());</pre>
-      <div class="cmd"><span><b>npm i</b> @x402/fetch @x402/stellar</span><span><b>BUYER_SECRET=</b>S… <b>node</b> buyer.mjs</span></div>
+      <div class="cmd" translate="no"><span><b>npm i</b> @x402/fetch @x402/stellar</span><span><b>BUYER_SECRET=</b>S… <b>node</b> buyer.mjs</span></div>
     </div>
     <p class="hint">Fund the buyer with testnet XLM (Friendbot) and testnet USDC from the <a href="https://faucet.circle.com" target="_blank" rel="noopener">Circle faucet</a> (pick Stellar testnet). The USDC trustline must exist before funding — <code>npm run setup</code> in the repo creates it. The demo above shows a teaser only; paying agents receive the full payload.</p>
   </section>
@@ -394,7 +394,7 @@ console.log(res.status, await res.text());</pre>
       <p>Stellar testnet · every link opens stellar.expert.</p>
     </div>
     <div class="tablewrap" style="padding:6px 18px">
-      <ul class="idlist">
+      <ul class="idlist" translate="no">
         <li><span class="role">Spending-limit policy</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CD274FJ5FSHWWNRLPRXNTJNAUM53DOXBMWO4FFUQUEINGI2SYSKKFXIU" target="_blank" rel="noopener">CD274FJ5…FXIU</a><a href="https://stellar.expert/explorer/testnet/tx/bbbb6369ca7aa46c46569ffd8cb3cc7c981dd49ff8aedea19cc17e26d9785f67" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx bbbb6369…</a></li>
         <li><span class="role">Ed25519 verifier</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CDGWBMI2M6KMWMAEXIZ3E2CC3YO3VPJDZ43HREXABLT5K6J6L3NBSKSW" target="_blank" rel="noopener">CDGWBMI2…KSW</a><a href="https://stellar.expert/explorer/testnet/tx/0814aebb510c0752a2e598e1db11112074d73a8c032d056f340b8d612338b020" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx 0814aebb…</a></li>
         <li><span class="role">Demo agent smart account</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO" target="_blank" rel="noopener">CA55A4RQ…IDDO</a><a href="https://stellar.expert/explorer/testnet/tx/839df135bb3e04f428dd83a4f423df68349f5dbb6c906ed82dfd31cfdee7cecb" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx 839df135…</a></li>
@@ -454,7 +454,10 @@ const $ = id => document.getElementById(id);
 // Every server string interpolated into innerHTML goes through esc(); numbers go
 // through usd(), which coerces to Number. No raw network text is inserted.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const usd = n => Number(n || 0).toFixed(2);
+const usdFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd = n => usdFmt.format(Number(n || 0));
+const tsFmt = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "UTC" });
+const fmtTs = s => { const t = new Date(s); return Number.isNaN(t.getTime()) ? String(s ?? "") : tsFmt.format(t) + " UTC"; };
 
 async function copyText(text, btn) {
   try {
@@ -536,7 +539,7 @@ function renderLog() {
       <div>
         <span class="ep">${esc(d.endpoint)}</span>
         <p class="why">${esc(d.reason)}</p>
-        <p class="meta">${esc(d.ts)}${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 16))}…</a>` : ""}${d.error ? ` · <span class="err">${esc(d.error)}</span>` : ""}</p>
+        <p class="meta"><time datetime="${esc(d.ts)}" title="${esc(d.ts)}">${esc(fmtTs(d.ts))}</time>${d.tx ? ` · <a href="https://stellar.expert/explorer/testnet/tx/${esc(d.tx)}" target="_blank" rel="noopener">tx ${esc(d.tx.slice(0, 16))}…</a>` : ""}${d.error ? ` · <span class="err">${esc(d.error)}</span>` : ""}</p>
       </div>
       <span class="pill ${pillClass(d.outcome)}">${esc(d.outcome)}${d.price_usdc ? ` · ${usd(d.price_usdc)} USDC` : ""}</span>
     </div>`).join("")
