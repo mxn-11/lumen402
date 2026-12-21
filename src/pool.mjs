@@ -9,7 +9,7 @@
 // pool before judges arrive. Beyond that a new visitor shares the least-spent
 // used wallet, and the dashboard shows that wallet's real remaining budget.
 export const POOL_RESERVE = 6;
-export const NEW_BINDINGS_PER_HOUR = 6;
+export const NEW_BINDINGS_PER_HOUR = 3; // F2: lowered from 6
 
 /** Bind-file entries are { wallet, ts }; older files stored a bare string. */
 export function walletOf(entry) {

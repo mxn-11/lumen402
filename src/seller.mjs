@@ -93,7 +93,7 @@ try {
 } catch {}
 app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
 app.get("/api/stats", (req, res) => {
-  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
+  const ip = req.ip; // F2: trust-proxy-aware, not raw x-forwarded-for
   const visitor = createHash("sha256").update(ip + "|" + (req.headers["user-agent"] || "")).digest("hex").slice(0, 16);
   const all = readDecisions(1000);
   const settled = all.filter(d => d.outcome === "settled");
@@ -127,11 +127,15 @@ app.get("/api/stats", (req, res) => {
 // they did not cause.
 let agentRunning = false;
 const lastRunByIp = new Map();
+// F2: global hourly cap on demo runs, so rotating User-Agent/IP cannot
+// drain the pool or DoS judges; per-visitor cooldown alone was bypassable.
+const RUNS_PER_HOUR = Number(process.env.RUN_AGENT_PER_HOUR || 30);
+const runTimestamps = [];
 app.post("/api/run-agent", async (req, res) => {
   // One visitor, one demo budget: a cookie ties this browser to one pool
   // wallet, so its 0.10/day cap is the visitor's cap. Not per IP, so judges
   // sharing Wi-Fi do not block each other.
-  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.ip;
+  const ip = req.ip; // F2: trust-proxy-aware, not raw x-forwarded-for
   // Visitor identity = IP + browser fingerprint hash, so deleting the
   // cookie does not reset the demo budget. Cookie only carries it.
   const fp = createHash("sha256").update(ip + "|" + (req.headers["user-agent"] || "")).digest("hex").slice(0, 16);
@@ -143,7 +147,12 @@ app.post("/api/run-agent", async (req, res) => {
   if (Date.now() - (lastRunByIp.get(visitor) || 0) < 60000)
     return res.status(429).json({ error: "cooldown, try again in a minute" });
   if (agentRunning) return res.status(409).json({ error: "another demo run is in progress, retry in a few seconds" });
-  agentRunning = true; lastRunByIp.set(visitor, Date.now());
+  const now = Date.now();
+  while (runTimestamps.length && runTimestamps[0] < now - 3_600_000) runTimestamps.shift();
+  if (runTimestamps.length >= RUNS_PER_HOUR)
+    return res.status(429).json({ error: "demo run limit reached for this hour, try again later" });
+  runTimestamps.push(now);
+  agentRunning = true; lastRunByIp.set(visitor, now);
   try {
     const { runAgent } = await import("./agent.mjs");
     const base = `http://localhost:${process.env.PORT || 4021}`;
