@@ -164,7 +164,8 @@ app.post("/api/run-agent", async (req, res) => {
     // instead of returning an ENOENT 500 to a judge clicking the button.
     if (/agent\.secret|ENOENT/.test(msg))
       return res.status(503).json({ error: "This deployment has no demo-pool keys. Use the hosted demo at https://www.lumen402.xyz or run `npm run buyer` locally (see README → Run locally)." });
-    res.status(500).json({ error: msg.slice(0, 300) });
+    console.error("run-agent error:", msg); // F4: detail in server log only
+    res.status(500).json({ error: "demo run failed, try again" });
   } finally { agentRunning = false; }
 });
 app.get("/", (req, res) => res.sendFile(new URL("./dashboard.html", import.meta.url).pathname));

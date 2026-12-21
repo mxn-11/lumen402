@@ -31,11 +31,11 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/supported", (req, res) => res.json(facilitator.getSupported()));
 app.post("/verify", async (req, res) => {
   try { res.json(await facilitator.verify(req.body.paymentPayload, req.body.paymentRequirements)); }
-  catch (e) { res.status(400).json({ isValid: false, invalidReason: e.message }); }
+  catch (e) { console.error("verify error:", e.message); res.status(400).json({ isValid: false, invalidReason: "verification failed" }); } // F4
 });
 app.post("/settle", async (req, res) => {
   try { res.json(await facilitator.settle(req.body.paymentPayload, req.body.paymentRequirements)); }
-  catch (e) { res.status(400).json({ success: false, errorReason: e.message }); }
+  catch (e) { console.error("settle error:", e.message); res.status(400).json({ success: false, errorReason: "settlement failed" }); } // F4
 });
 const FPORT = process.env.FACILITATOR_PORT || 4022;
 app.listen(FPORT, "127.0.0.1", () => console.log("facilitator on 127.0.0.1:" + FPORT)); // F3: internal only
