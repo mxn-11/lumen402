@@ -38,4 +38,4 @@ app.post("/settle", async (req, res) => {
   catch (e) { res.status(400).json({ success: false, errorReason: e.message }); }
 });
 const FPORT = process.env.FACILITATOR_PORT || 4022;
-app.listen(FPORT, () => console.log("facilitator on :" + FPORT));
+app.listen(FPORT, "127.0.0.1", () => console.log("facilitator on 127.0.0.1:" + FPORT)); // F3: internal only
