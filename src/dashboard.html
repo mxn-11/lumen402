@@ -91,8 +91,10 @@
   .sec-head p { margin:0; color:var(--muted); font-size:13.5px; max-width:68ch; }
 
   /* two-column pair: on-chain references + roadmap */
-  .twocol { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:34px 0; align-items:start; }
-  .twocol > section { padding:0; min-width:0; }
+  .twocol { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:34px 0 0; align-items:stretch; }
+  .twocol > section { padding:0; min-width:0; display:flex; flex-direction:column; }
+  .twocol .tablewrap, .twocol .steps { flex:1; }
+  .twocol .idlist { height:100%; align-content:space-evenly; }
   .twocol .idlist li { grid-template-columns:1fr; gap:2px; padding:12px 0; }
   .twocol .idlist .role { font-size:12.5px; }
 
@@ -180,7 +182,7 @@
   .idlist li { display:grid; grid-template-columns:200px 1fr auto; gap:16px; align-items:center; padding:12px 0; border-top:1px solid var(--line); font-size:13px; }
   .idlist li:first-child { border-top:0; }
   .idlist .role { color:var(--muted); }
-  .onchain-links { margin:12px 0 0; color:var(--dim); font-size:12.5px; }
+  .onchain-links { margin:14px 0 34px; color:var(--dim); font-size:12.5px; }
 
   /* roadmap */
   .steps { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
@@ -405,11 +407,10 @@ console.log(res.status, await res.text());</pre>
         <li><span class="role">Demo agent smart account</span><a class="trunc" href="https://stellar.expert/explorer/testnet/contract/CA55A4RQUVB23TSB4IHMNYDLM2GGK3EL2EZ3M7DEZECPZPTVIKPRIDDO" target="_blank" rel="noopener">CA55A4RQ…IDDO</a><a href="https://stellar.expert/explorer/testnet/tx/839df135bb3e04f428dd83a4f423df68349f5dbb6c906ed82dfd31cfdee7cecb" target="_blank" rel="noopener" class="trunc" style="color:var(--muted)">deploy tx 839df135…</a></li>
       </ul>
     </div>
-    <p class="onchain-links">Full IDs and upload tx hashes: <a href="https://github.com/mxn-11/lumen402/blob/master/data/contracts.json" target="_blank" rel="noopener">data/contracts.json</a> · x402 bug found and reported upstream: <a href="https://github.com/x402-foundation/x402/issues/4788" target="_blank" rel="noopener">x402#4788</a> · source: <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">mxn-11/lumen402</a> (MIT)</p>
   </section>
 
   <section id="roadmap" aria-labelledby="roadmap-title">
-    <div class="sec-head"><h2 id="roadmap-title">Roadmap</h2></div>
+    <div class="sec-head"><h2 id="roadmap-title">Roadmap</h2><p>What is live, and what comes next.</p></div>
     <div class="steps">
       <div class="step">
         <span class="when">Q4 2026 · live now</span>
@@ -424,6 +425,7 @@ console.log(res.status, await res.text());</pre>
     </div>
   </section>
   </div>
+  <p class="onchain-links">Full IDs and upload tx hashes: <a href="https://github.com/mxn-11/lumen402/blob/master/data/contracts.json" target="_blank" rel="noopener">data/contracts.json</a> · x402 bug found and reported upstream: <a href="https://github.com/x402-foundation/x402/issues/4788" target="_blank" rel="noopener">x402#4788</a> · source: <a href="https://github.com/mxn-11/lumen402" target="_blank" rel="noopener">mxn-11/lumen402</a> (MIT)</p>
 
   <section aria-labelledby="log-title">
     <div class="sec-head row">
