@@ -1,5 +1,6 @@
 import { join } from "node:path";
-import { createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { resolveVisitor } from "./visitor.mjs";
 import { readFileSync } from "node:fs";
 import express from "express";
 import { paymentMiddleware, x402ResourceServer } from "@x402/express";
@@ -23,6 +24,9 @@ const app = express();
 // Behind Railway's TLS-terminating proxy: trust X-Forwarded-Proto so the
 // x402 challenge resource URL is https://, not http://.
 app.set("trust proxy", 1);
+// Signs demo-visitor cookies (visitor.mjs). Reuses a server secret already
+// present in production; a fresh clone falls back to a per-boot secret.
+const VISITOR_SECRET = process.env.SELLER_SECRET || process.env.FACILITATOR_SECRET || randomBytes(32).toString("hex");
 // Hardening: no framework banner, baseline browser security headers. The
 // dashboard is a single inline-script/inline-style page, so CSP allows inline
 // for those two while keeping everything else same-origin.
@@ -93,8 +97,7 @@ try {
 } catch {}
 app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
 app.get("/api/stats", (req, res) => {
-  const ip = req.ip; // F2: trust-proxy-aware, not raw x-forwarded-for
-  const visitor = createHash("sha256").update(ip + "|" + (req.headers["user-agent"] || "")).digest("hex").slice(0, 16);
+  const visitor = resolveVisitor(req, res, VISITOR_SECRET);
   const all = readDecisions(1000);
   const settled = all.filter(d => d.outcome === "settled");
   const today = new Date().toISOString().slice(0, 10);
@@ -132,18 +135,11 @@ const lastRunByIp = new Map();
 const RUNS_PER_HOUR = Number(process.env.RUN_AGENT_PER_HOUR || 30);
 const runTimestamps = [];
 app.post("/api/run-agent", async (req, res) => {
-  // One visitor, one demo budget: a cookie ties this browser to one pool
-  // wallet, so its 0.10/day cap is the visitor's cap. Not per IP, so judges
-  // sharing Wi-Fi do not block each other.
-  const ip = req.ip; // F2: trust-proxy-aware, not raw x-forwarded-for
-  // Visitor identity = IP + browser fingerprint hash, so deleting the
-  // cookie does not reset the demo budget. Cookie only carries it.
-  const fp = createHash("sha256").update(ip + "|" + (req.headers["user-agent"] || "")).digest("hex").slice(0, 16);
-  let visitor = /(?:^|; )lumen_visitor=([a-f0-9]{16})/.exec(req.headers.cookie || "")?.[1];
-  if (visitor !== fp) {
-    visitor = fp;
-    res.setHeader("Set-Cookie", `lumen_visitor=${visitor}; Path=/; Max-Age=86400; SameSite=Lax`);
-  }
+  // One visitor, one demo budget: a signed cookie ties this browser to one
+  // pool wallet, so its 0.10/day cap is the visitor's cap. Identity is NOT
+  // derived from req.ip: behind Cloudflare + Railway that is a rotating
+  // edge address, which made one browser flip between pool wallets.
+  const visitor = resolveVisitor(req, res, VISITOR_SECRET);
   if (Date.now() - (lastRunByIp.get(visitor) || 0) < 60000)
     return res.status(429).json({ error: "cooldown, try again in a minute" });
   if (agentRunning) return res.status(409).json({ error: "another demo run is in progress, retry in a few seconds" });
