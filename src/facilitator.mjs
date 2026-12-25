@@ -22,7 +22,12 @@ if (!secret) {
 const facilitator = new x402Facilitator().register(
   "stellar:testnet",
   new ExactStellarScheme([createEd25519Signer(secret, "stellar:testnet")], {
-    maxTransactionFeeStroops: 5_000_000,
+    // Testnet protocol 30 raised Soroban resource fees: a smart-account
+    // transfer simulated at ~30.5M stroops on 2026-12-25 (was ~0.5M on
+    // 2026-12-24), so the old 5M ceiling rejected every demo payment with
+    // fee_exceeds_maximum. Testnet XLM is free; keep a ceiling, just above
+    // the observed simulation fee.
+    maxTransactionFeeStroops: 50_000_000,
   }),
 );
 
@@ -30,7 +35,9 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.get("/supported", (req, res) => res.json(facilitator.getSupported()));
 app.post("/verify", async (req, res) => {
-  try { res.json(await facilitator.verify(req.body.paymentPayload, req.body.paymentRequirements)); }
+  try { const r = await facilitator.verify(req.body.paymentPayload, req.body.paymentRequirements);
+    if (!r.isValid) console.error("verify invalid:", r.invalidReason, r.invalidMessage || "");
+    res.json(r); }
   catch (e) { console.error("verify error:", e.message); res.status(400).json({ isValid: false, invalidReason: "verification failed" }); } // F4
 });
 app.post("/settle", async (req, res) => {
