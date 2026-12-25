@@ -41,6 +41,7 @@ export function resolveVisitor(req, res, secret) {
   const existing = visitorFromCookie(req.headers.cookie, secret);
   if (existing) return existing;
   const { id, cookie } = issueVisitor(secret);
-  res.setHeader("Set-Cookie", `lumen_visitor=${cookie}; Path=/; Max-Age=86400; SameSite=Lax`);
+  const secure = req.secure || req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
+  res.setHeader("Set-Cookie", `lumen_visitor=${cookie}; Path=/; Max-Age=86400; SameSite=Lax${secure}`);
   return id;
 }

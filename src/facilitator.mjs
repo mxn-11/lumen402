@@ -41,7 +41,9 @@ app.post("/verify", async (req, res) => {
   catch (e) { console.error("verify error:", e.message); res.status(400).json({ isValid: false, invalidReason: "verification failed" }); } // F4
 });
 app.post("/settle", async (req, res) => {
-  try { res.json(await facilitator.settle(req.body.paymentPayload, req.body.paymentRequirements)); }
+  try { const r = await facilitator.settle(req.body.paymentPayload, req.body.paymentRequirements);
+    if (!r.success) console.error("settle failed:", r.errorReason || "", r.errorMessage || "");
+    res.json(r); }
   catch (e) { console.error("settle error:", e.message); res.status(400).json({ success: false, errorReason: "settlement failed" }); } // F4
 });
 const FPORT = process.env.FACILITATOR_PORT || 4022;

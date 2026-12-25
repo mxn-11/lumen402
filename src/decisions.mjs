@@ -16,8 +16,9 @@ export function logDecision(entry) {
 
 export function readDecisions(limit = 100) {
   if (!existsSync(LOG)) return [];
+  // A torn final line (crash mid-append) must not take stats/demo down.
   return readFileSync(LOG, "utf8").trim().split("\n").filter(Boolean)
-    .slice(-limit).map(l => JSON.parse(l));
+    .slice(-limit).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
 }
 
 export function spentToday() {
