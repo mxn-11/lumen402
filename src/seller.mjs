@@ -95,7 +95,9 @@ try {
   ];
   for (const r of rows) if (!existing.includes(r.tx)) _append(file, JSON.stringify(r) + "\n");
 } catch {}
-app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse() }));
+// Public log: outcome codes only, internal error detail stays in server log (F4).
+const publicDecision = ({ error, ...rest }) => rest;
+app.get("/api/decisions", (req, res) => res.json({ decisions: readDecisions(50).reverse().map(publicDecision) }));
 app.get("/api/stats", (req, res) => {
   const visitor = resolveVisitor(req, res, VISITOR_SECRET);
   const all = readDecisions(1000);
@@ -153,7 +155,8 @@ app.post("/api/run-agent", async (req, res) => {
     const { runAgent } = await import("./agent.mjs");
     const base = `http://localhost:${process.env.PORT || 4021}`;
     const mode = ["launches", "detail"].includes(req.query.mode) ? req.query.mode : "full";
-    res.json(await runAgent(base, visitor, mode, poolWalletFor(visitor), req.query.slug));
+    const result = await runAgent(base, visitor, mode, poolWalletFor(visitor), req.query.slug);
+    res.json({ ...result, steps: result.steps.map(publicDecision) });
   } catch (e) {
     const msg = String(e.message || e);
     // A fresh clone has no demo-pool agent keys: say so in plain words
